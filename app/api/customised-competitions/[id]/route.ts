@@ -7,10 +7,10 @@ import {
 } from "@/lib/db/customised-competition/crud";
 import { CustomisedCompetitionCreateInput } from "@/lib/db/customised-competition/type";
 import { auth } from "@/lib/auth/auth";
-import { requireApiAccess } from "@/lib/authz/guard";
+import { requireApiAccess, requestBodyKeys, updateFieldSpecs } from "@/lib/authz/guard";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, { action: "view", subject: "CustomisedCompetition" });
   if (denied) return denied;
 
   try {
@@ -45,7 +45,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 }
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireApiAccess(request);
+  // Every field sent is written.
+  const denied = await requireApiAccess(request, updateFieldSpecs("CustomisedCompetition", await requestBodyKeys(request)));
   if (denied) return denied;
 
   try {
@@ -63,9 +64,11 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
       id,
       {
         ...(data as Partial<CustomisedCompetitionCreateInput>),
-        keepSnapshotAttachmentUrls: Array.isArray((data as any)?.keepSnapshotAttachmentUrls)
-          ? (data as any).keepSnapshotAttachmentUrls as string[]
-          : [],
+        // Only prune snapshot attachments when the caller sends the list to keep; defaulting to []
+        // deleted every attachment.
+        ...(Array.isArray((data as any)?.keepSnapshotAttachmentUrls)
+          ? { keepSnapshotAttachmentUrls: (data as any).keepSnapshotAttachmentUrls as string[] }
+          : {}),
       },
       userId
     );
@@ -80,7 +83,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 }
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, { action: "delete", subject: "CustomisedCompetition" });
   if (denied) return denied;
 
   try {
@@ -99,7 +102,13 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireApiAccess(request);
+  // Checked per field: the status update sends only "status"; the snapshot edit dialog sends
+  // comments and attachments. These are the only fields PATCH writes.
+  const PATCHABLE = ["status", "comments", "attachments", "keepSnapshotAttachmentUrls"];
+  const denied = await requireApiAccess(
+    request,
+    updateFieldSpecs("CustomisedCompetition", (await requestBodyKeys(request)).filter((k) => PATCHABLE.includes(k))),
+  );
   if (denied) return denied;
 
   try {
@@ -127,9 +136,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     const updatedCompetition = await updateCustomisedCompetition(id, {
       ...patchData,
-      keepSnapshotAttachmentUrls: Array.isArray((body as any)?.keepSnapshotAttachmentUrls)
-        ? (body as any).keepSnapshotAttachmentUrls as string[]
-        : [],
+      // Only prune snapshot attachments when the caller sends the list to keep; defaulting to []
+      // deleted every attachment.
+      ...(Array.isArray((body as any)?.keepSnapshotAttachmentUrls)
+        ? { keepSnapshotAttachmentUrls: (body as any).keepSnapshotAttachmentUrls as string[] }
+        : {}),
     }, userId);
 
     return success(updatedCompetition);

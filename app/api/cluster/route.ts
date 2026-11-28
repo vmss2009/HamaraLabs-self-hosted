@@ -4,7 +4,7 @@ import { clusterSchema } from "@/lib/db/cluster/type";
 import { requireApiAccess } from "@/lib/authz/guard";
 
 export async function GET(request: Request) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, { action: "view", subject: "Cluster" });
   if (denied) return denied;
 
   try {

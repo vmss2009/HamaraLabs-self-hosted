@@ -1,3 +1,4 @@
+import { requireApiAccess, updateFieldSpecs, requestBodyKeys } from "@/lib/authz/guard";
 import { auth } from "@/lib/auth/auth";
 import { failure, success } from "@/lib/api/http";
 import { deleteTask, getTaskById, updateTask } from "@/lib/db/task/crud";
@@ -17,6 +18,12 @@ export async function PATCH(
   request: Request,
   { params }: any
 ) {
+  const TASK_FIELDS: Record<string, string> = { title: "title", description: "description", status: "status", studentIds: "studentIds", studentId: "studentIds", assignedToId: "assignedToId", dueDate: "dueDate" };
+  const denied = await requireApiAccess(
+    request,
+    updateFieldSpecs("Task", (await requestBodyKeys(request)).filter((k) => k in TASK_FIELDS).map((k) => TASK_FIELDS[k])),
+  );
+  if (denied) return denied;
   const session = await auth();
   const userId = session?.user?.id;
 
@@ -76,6 +83,8 @@ export async function DELETE(
   _request: Request,
   { params }: any
 ) {
+  const denied = await requireApiAccess(_request, { action: "delete", subject: "Task" });
+  if (denied) return denied;
   const session = await auth();
   const userId = session?.user?.id;
 

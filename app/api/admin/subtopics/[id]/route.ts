@@ -1,12 +1,12 @@
 import { failure, success } from "@/lib/api/http";
 import { deleteSubtopic, updateSubtopic } from "@/lib/db/tinkering-activity/crud";
-import { requireAdmin } from "../../_auth";
+import { requireAccess } from "../../_auth";
 
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!await requireAdmin()) return failure("Forbidden", 403);
+  if (!await requireAccess({ action: "update", subject: "Subtopic" })) return failure("Forbidden", 403);
   const { id } = await params;
   const { subtopic_name } = await request.json();
   if (!subtopic_name?.trim()) return failure("subtopic_name is required", 400);
@@ -22,7 +22,7 @@ export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!await requireAdmin()) return failure("Forbidden", 403);
+  if (!await requireAccess({ action: "delete", subject: "Subtopic" })) return failure("Forbidden", 403);
   const { id } = await params;
   try {
     await deleteSubtopic(parseInt(id));

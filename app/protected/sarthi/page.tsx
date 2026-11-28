@@ -3,10 +3,13 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import SchoolVisitReport from "./school-visits/report/page";
-import { Element } from "@/components/authz";
+import { Element, useAppAbility } from "@/components/authz";
 
 export default function SarthiPage() {
+  const ability = useAppAbility();
   const [activeTab, setActiveTab] = useState<'visits' | 'compliance' | 'hackathons'>('visits');
+  // A tab's content shows only when its tab is allowed, not just its button.
+  const canVisits = ability.can("view", "Sarthi", "tab.visits");
 
   return (
     <div className="flex flex-col items-center w-screen min-h-screen bg-gray-500">
@@ -37,9 +40,11 @@ export default function SarthiPage() {
           </Button> */}
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm">
-          {activeTab === 'visits' && <SchoolVisitReport />}
-        </div>
+        {activeTab === 'visits' && canVisits && (
+          <div className="bg-white rounded-xl shadow-sm">
+            <SchoolVisitReport />
+          </div>
+        )}
       </div>
     </div>
   );

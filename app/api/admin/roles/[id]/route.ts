@@ -1,13 +1,13 @@
 import { NextRequest } from "next/server";
 import { failure, success } from "@/lib/api/http";
 import { prisma } from "@/lib/db/prisma";
-import { requireAdmin } from "../../_auth";
+import { requireAccess } from "../../_auth";
 
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!await requireAdmin()) return failure("Forbidden", 403);
+  if (!await requireAccess({ action: "view", subject: "Role" })) return failure("Forbidden", 403);
 
   const { id } = await params;
   const role = await prisma.role.findUnique({
@@ -34,7 +34,7 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!await requireAdmin()) return failure("Forbidden", 403);
+  if (!await requireAccess({ action: "update", subject: "Role" })) return failure("Forbidden", 403);
 
   const { id } = await params;
   const { name, description } = await request.json();
@@ -60,7 +60,7 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!await requireAdmin()) return failure("Forbidden", 403);
+  if (!await requireAccess({ action: "delete", subject: "Role" })) return failure("Forbidden", 403);
 
   const { id } = await params;
   const role = await prisma.role.findUnique({ where: { id } });

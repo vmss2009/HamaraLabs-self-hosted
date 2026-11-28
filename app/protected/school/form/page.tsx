@@ -597,6 +597,17 @@ const response = await fetch(`/api/states?countryId=${v}`, { signal: ctrl.signal
           </Element>
 
           <div className="flex justify-end space-x-4">
+            <Element subject="SchoolForm" elementKey="cancel">
+              <Button
+                type="button"
+                className="px-8 py-3 font-semibold rounded-full shadow-lg hover:from-purple-600 hover:to-indigo-700 transition"
+                onClick={() => router.push("/protected/school/report")}
+                variant="outline"
+                size="lg"
+              >
+                Cancel
+              </Button>
+            </Element>
             <Element subject="SchoolForm" elementKey="submit">
               <Button
                 type="submit"

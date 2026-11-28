@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { CreateRoomModal } from '@/components/chat/CreateRoomModal';
-import { Element } from '@/components/authz';
+import { Element, useAppAbility } from '@/components/authz';
 
 export default function ChatsIndex() {
+  const canCreateRoom = useAppAbility().can("create", "ChatRoom");
   const { data: session } = useSession();
   const [rooms, setRooms] = useState<{ id: string; name: string }[]>([]);
   const [roomsLoading, setRoomsLoading] = useState<boolean>(true);
@@ -52,13 +53,14 @@ export default function ChatsIndex() {
         <div className="h-full w-full pl-14 pr-3 sm:pl-16 sm:pr-5 flex items-center justify-between">
           <h1 className="text-sm font-semibold tracking-wide uppercase">Chats</h1>
           <Element subject="Chats" elementKey="action.create-room">
-            <button
+            {/* The toggle shows the button; creating also needs the ChatRoom permission. */}
+            {canCreateRoom && <button
               onClick={() => setShowModal(true)}
               className="px-3 py-1.5 rounded text-xs font-medium border transition-colors"
               style={{ background: 'color-mix(in srgb, var(--foreground) 6%, transparent)', borderColor: 'color-mix(in srgb, var(--foreground) 18%, transparent)' }}
             >
               Create chat
-            </button>
+            </button>}
           </Element>
         </div>
       </header>

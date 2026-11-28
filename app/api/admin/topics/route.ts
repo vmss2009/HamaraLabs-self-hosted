@@ -1,9 +1,9 @@
 import { failure, success } from "@/lib/api/http";
 import { createTopic } from "@/lib/db/tinkering-activity/crud";
-import { requireAdmin } from "../_auth";
+import { requireAccess } from "../_auth";
 
 export async function POST(request: Request) {
-  if (!await requireAdmin()) return failure("Forbidden", 403);
+  if (!await requireAccess({ action: "create", subject: "Topic" })) return failure("Forbidden", 403);
   const { topic_name, subject_id } = await request.json();
   if (!topic_name?.trim()) return failure("topic_name is required", 400);
   if (!subject_id) return failure("subject_id is required", 400);

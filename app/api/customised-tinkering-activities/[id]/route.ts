@@ -7,10 +7,10 @@ import {
 } from "@/lib/db/customised-tinkering-activity/crud";
 import { customisedTinkeringActivitySchema, statusSchema } from "@/lib/db/customised-tinkering-activity/type";
 import { auth } from "@/lib/auth/auth";
-import { requireApiAccess } from "@/lib/authz/guard";
+import { requireApiAccess, requestBodyKeys, updateFieldSpecs } from "@/lib/authz/guard";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, { action: "view", subject: "CustomisedTinkeringActivity" });
   if (denied) return denied;
 
   try {
@@ -47,7 +47,12 @@ export async function PUT(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const denied = await requireApiAccess(request);
+  // A full edit rewrites every field (missing ones fall back to schema defaults), so it needs
+  // update on all of them, not just the ones sent.
+  const denied = await requireApiAccess(
+    request,
+    updateFieldSpecs("CustomisedTinkeringActivity", [...Object.keys(customisedTinkeringActivitySchema.shape), ...(await requestBodyKeys(request))]),
+  );
   if (denied) return denied;
 
   try {
@@ -75,9 +80,11 @@ export async function PUT(
       id,
       {
         ...validatedData,
-        keepSnapshotAttachmentUrls: Array.isArray((body as any)?.keepSnapshotAttachmentUrls)
-          ? (body as any).keepSnapshotAttachmentUrls as string[]
-          : [],
+        // Only prune snapshot attachments when the caller sends the list to keep; defaulting to []
+        // deleted every attachment.
+        ...(Array.isArray((body as any)?.keepSnapshotAttachmentUrls)
+          ? { keepSnapshotAttachmentUrls: (body as any).keepSnapshotAttachmentUrls as string[] }
+          : {}),
       },
       userId
     );
@@ -92,7 +99,7 @@ export async function PUT(
 }
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, { action: "delete", subject: "CustomisedTinkeringActivity" });
   if (denied) return denied;
 
   try {
@@ -110,7 +117,8 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireApiAccess(request);
+  // Only the status is written here.
+  const denied = await requireApiAccess(request, updateFieldSpecs("CustomisedTinkeringActivity", ["status"]));
   if (denied) return denied;
 
   try {

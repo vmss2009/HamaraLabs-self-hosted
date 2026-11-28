@@ -164,73 +164,86 @@ export default function MentorForm() {
 
           <Element subject="MentorForm" elementKey="section.schools">
           <FormSection title="School Selection">
-            <div className="w-full">
-              <Autocomplete
-                multiple
-                id="schools-autocomplete"
-                options={schools}
-                getOptionLabel={(option) => option.name}
-                value={schools.filter((school) => selectedSchools.includes(school.id))}
-                onChange={(event, newValue) => {
-                  setSelectedSchools(newValue.map((school) => school.id));
-                }}
-                renderInput={(params) => (
-                  <TextField
-                    {...params}
-                    label="Schools *"
-                    placeholder="Select schools"
-                    variant="outlined"
-                    fullWidth
-                    error={formSubmitted && selectedSchools.length === 0}
-                    helperText={
-                      formSubmitted && selectedSchools.length === 0
-                        ? "Please select at least one school"
-                        : undefined
-                    }
-                    sx={{
-                      '& .MuiOutlinedInput-root': {
-                        borderRadius: '8px',
-                      },
-                      '& .MuiInputLabel-root': {
-                        color: '#1f2937',
-                        fontWeight: 600,
-                      },
-                      '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': {
-                        borderColor: '#3b82f6',
-                      },
-                      '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                        borderColor: '#3b82f6',
-                      },
-                    }}
-                  />
-                )}
-                renderTags={(tagValue, getTagProps) =>
-                  tagValue.map((option, index) => (
-                    <Chip
-                      label={option.name}
-                      {...getTagProps({ index })}
-                      key={option.id}
+            <Element subject="MentorForm" elementKey="field.school_ids">
+              <div className="w-full">
+                <Autocomplete
+                  multiple
+                  id="schools-autocomplete"
+                  options={schools}
+                  getOptionLabel={(option) => option.name}
+                  value={schools.filter((school) => selectedSchools.includes(school.id))}
+                  onChange={(event, newValue) => {
+                    setSelectedSchools(newValue.map((school) => school.id));
+                  }}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Schools *"
+                      placeholder="Select schools"
+                      variant="outlined"
+                      fullWidth
+                      error={formSubmitted && selectedSchools.length === 0}
+                      helperText={
+                        formSubmitted && selectedSchools.length === 0
+                          ? "Please select at least one school"
+                          : undefined
+                      }
                       sx={{
-                        backgroundColor: '#e0e7ff',
-                        color: '#3730a3',
-                        '& .MuiChip-deleteIcon': {
-                          color: '#3730a3',
+                        '& .MuiOutlinedInput-root': {
+                          borderRadius: '8px',
+                        },
+                        '& .MuiInputLabel-root': {
+                          color: '#1f2937',
+                          fontWeight: 600,
+                        },
+                        '& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline': {
+                          borderColor: '#3b82f6',
+                        },
+                        '& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                          borderColor: '#3b82f6',
                         },
                       }}
                     />
-                  ))
-                }
-                sx={{
-                  '& .MuiAutocomplete-popupIndicator': {
-                    color: '#6b7280',
-                  },
-                }}
-              />
-            </div>
+                  )}
+                  renderTags={(tagValue, getTagProps) =>
+                    tagValue.map((option, index) => (
+                      <Chip
+                        label={option.name}
+                        {...getTagProps({ index })}
+                        key={option.id}
+                        sx={{
+                          backgroundColor: '#e0e7ff',
+                          color: '#3730a3',
+                          '& .MuiChip-deleteIcon': {
+                            color: '#3730a3',
+                          },
+                        }}
+                      />
+                    ))
+                  }
+                  sx={{
+                    '& .MuiAutocomplete-popupIndicator': {
+                      color: '#6b7280',
+                    },
+                  }}
+                />
+              </div>
+            </Element>
           </FormSection>
           </Element>
 
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-4">
+            <Element subject="MentorForm" elementKey="cancel">
+              <Button
+                type="button"
+                className="px-8 py-3 font-semibold rounded-full shadow-lg hover:from-purple-600 hover:to-indigo-700 transition"
+                onClick={() => router.push("/protected/mentor/report")}
+                variant="outline"
+                size="lg"
+              >
+                Cancel
+              </Button>
+            </Element>
             <Element subject="MentorForm" elementKey="submit">
               <Button
                 type="submit"

@@ -1,3 +1,4 @@
+import { requireApiAccess, updateFieldSpecs, requestBodyKeys } from "@/lib/authz/guard";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
 import {
@@ -9,6 +10,8 @@ import {
 } from "@/lib/db/notification/crud";
 
 export async function GET(request: Request) {
+  const denied = await requireApiAccess(request, { action: "view", subject: "Notification" });
+  if (denied) return denied;
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -35,6 +38,9 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
+  const notificationAction = await request.clone().json().then((b) => b?.action).catch(() => undefined);
+  const denied = await requireApiAccess(request, { action: notificationAction === "delete" ? "delete" : "update", subject: "Notification" });
+  if (denied) return denied;
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

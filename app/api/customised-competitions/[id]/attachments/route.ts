@@ -1,9 +1,9 @@
 import { failure, success } from "@/lib/api/http";
 import { createCompetitionAttachments, SnapshotAttachmentInput } from "@/lib/db/snapshot-attachments/crud";
-import { requireApiAccess } from "@/lib/authz/guard";
+import { requireApiAccess, updateFieldSpecs } from "@/lib/authz/guard";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, updateFieldSpecs("CustomisedCompetition", ["attachments"]));
   if (denied) return denied;
 
   try {

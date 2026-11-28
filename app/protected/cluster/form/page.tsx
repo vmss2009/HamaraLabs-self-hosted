@@ -158,16 +158,18 @@ export default function ClusterForm() {
         <form onSubmit={onSubmit} className="space-y-8">
           <FormSection title="Basic Information">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
-              <div className="w-full md:col-span-2">
-                <Input
-                  name="name"
-                  label="Cluster Name"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="focus:border-blue-500 focus:ring-blue-500"
-                />
-              </div>
+              <Element subject="ClusterForm" elementKey="field.name">
+                <div className="w-full md:col-span-2">
+                  <Input
+                    name="name"
+                    label="Cluster Name"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="focus:border-blue-500 focus:ring-blue-500"
+                  />
+                </div>
+              </Element>
             </div>
           </FormSection>
 
@@ -194,36 +196,40 @@ export default function ClusterForm() {
                 </div>
 
                 <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-bold text-gray-800 mb-1.5">
-                      Hub School {formSubmitted && hub.hub_school_id === 0 && (
-                        <span className="text-red-600 ml-1">*</span>
+                  <Element subject="ClusterForm" elementKey="field.hub_school">
+                    <div>
+                      <label className="block text-sm font-bold text-gray-800 mb-1.5">
+                        Hub School {formSubmitted && hub.hub_school_id === 0 && (
+                          <span className="text-red-600 ml-1">*</span>
+                        )}
+                      </label>
+                      <SearchableSelect<number>
+                        label="Hub School"
+                        options={schools.map((s) => ({ value: s.id, label: s.name }))}
+                        value={hub.hub_school_id || null}
+                        onChange={(val) => updateHubSchool(index, (val as number) || 0)}
+                        multiple={false}
+                        placeholder="Search schools..."
+                      />
+                      {formSubmitted && hub.hub_school_id === 0 && (
+                        <p className="mt-1.5 text-sm text-red-600 font-medium">Please select a hub school</p>
                       )}
-                    </label>
-                    <SearchableSelect<number>
-                      label="Hub School"
-                      options={schools.map((s) => ({ value: s.id, label: s.name }))}
-                      value={hub.hub_school_id || null}
-                      onChange={(val) => updateHubSchool(index, (val as number) || 0)}
-                      multiple={false}
-                      placeholder="Search schools..."
-                    />
-                    {formSubmitted && hub.hub_school_id === 0 && (
-                      <p className="mt-1.5 text-sm text-red-600 font-medium">Please select a hub school</p>
-                    )}
-                  </div>
-                  <div className="w-full">
-                    <SearchableSelect<number>
-                      label="Spoke Schools"
-                      options={schools
-                        .filter((s) => s.id !== hub.hub_school_id)
-                        .map((s) => ({ value: s.id, label: s.name }))}
-                      value={hub.spoke_school_ids}
-                      onChange={(vals) => updateSpokeSchools(index, (vals as number[]) || [])}
-                      multiple
-                      placeholder="Search and select multiple schools..."
-                    />
-                  </div>
+                    </div>
+                  </Element>
+                  <Element subject="ClusterForm" elementKey="field.spoke_schools">
+                    <div className="w-full">
+                      <SearchableSelect<number>
+                        label="Spoke Schools"
+                        options={schools
+                          .filter((s) => s.id !== hub.hub_school_id)
+                          .map((s) => ({ value: s.id, label: s.name }))}
+                        value={hub.spoke_school_ids}
+                        onChange={(vals) => updateSpokeSchools(index, (vals as number[]) || [])}
+                        multiple
+                        placeholder="Search and select multiple schools..."
+                      />
+                    </div>
+                  </Element>
                 </div>
               </div>
             ))}
@@ -241,6 +247,17 @@ export default function ClusterForm() {
           </FormSection>
 
           <div className="flex justify-end space-x-4">
+            <Element subject="ClusterForm" elementKey="cancel">
+              <Button
+                type="button"
+                className="px-8 py-3 font-semibold rounded-full shadow-lg hover:from-purple-600 hover:to-indigo-700 transition"
+                onClick={() => router.push("/protected/cluster/report")}
+                variant="outline"
+                size="lg"
+              >
+                Cancel
+              </Button>
+            </Element>
             <Element subject="ClusterForm" elementKey="submit">
               <Button
                 type="submit"

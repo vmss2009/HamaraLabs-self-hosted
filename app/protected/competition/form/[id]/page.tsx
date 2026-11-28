@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { Input } from "@/components/form/Input";
 import DateFieldGroup from "@/components/form/DateField";
 import MultiForm from "@/components/form/Multiform";
+import { Element, useAppAbility } from "@/components/authz";
 
 export default function EditCompetitionForm({
   params,
@@ -16,6 +17,8 @@ export default function EditCompetitionForm({
 }) {
   const resolvedParams = use(params);
   const router = useRouter();
+  const ability = useAppAbility();
+  const can = (key: string) => ability.can("view", "CompetitionForm", key);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -164,171 +167,215 @@ export default function EditCompetitionForm({
         )}
 
         <form onSubmit={onSubmit} className="space-y-8">
-          <FormSection title="Basic Information">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
-              <div className="w-full md:col-span-2">
-                <Input
-                  id="competition-name"
-                  name="name"
-                  label="Competition Name"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="focus:border-blue-500 focus:ring-blue-500"
-                />
-              </div>
+          {(can("section.basic") || can("section.dates") || can("section.payment")) && (
+            <FormSection title="Basic Information">
+              <Element subject="CompetitionForm" elementKey="section.basic">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
+                  <Element subject="CompetitionForm" elementKey="field.name">
+                    <div className="w-full md:col-span-2">
+                      <Input
+                        id="competition-name"
+                        name="name"
+                        label="Competition Name"
+                        required
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        className="focus:border-blue-500 focus:ring-blue-500"
+                      />
+                    </div>
+                  </Element>
 
-              <div className="w-full md:col-span-2">
-                <Input
-                  id="competition-organised-by"
-                  name="organisedBy"
-                  label="Organised By"
-                  required
-                  value={organisedBy}
-                  onChange={(e) => setOrganisedBy(e.target.value)}
-                  className="focus:border-blue-500 focus:ring-blue-500"
-                />
-              </div>
+                  <Element subject="CompetitionForm" elementKey="field.organised_by">
+                    <div className="w-full md:col-span-2">
+                      <Input
+                        id="competition-organised-by"
+                        name="organisedBy"
+                        label="Organised By"
+                        required
+                        value={organisedBy}
+                        onChange={(e) => setOrganisedBy(e.target.value)}
+                        className="focus:border-blue-500 focus:ring-blue-500"
+                      />
+                    </div>
+                  </Element>
 
-              <div className="w-full md:col-span-2">
-                <label className="block text-sm font-bold text-gray-800 mb-1.5">
-                  Description <span className="text-red-600">*</span>
-                </label>
-                <textarea
-                  id="competition-description"
-                  name="description"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  required
-                  rows={4}
-                  className="flex w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent shadow-sm"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-              <div>
-                <DateFieldGroup
-                  name="applicationStartDate"
-                  value={applicationStartDate}
-                  onChange={(e) => setApplicationStartDate(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div>
-                <DateFieldGroup
-                  name="applicationEndDate"
-                  value={applicationEndDate}
-                  onChange={(e) => setApplicationEndDate(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div>
-                <DateFieldGroup
-                  name="competitionStartDate"
-                  value={competitionStartDate}
-                  onChange={(e) => setCompetitionStartDate(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div>
-                <DateFieldGroup
-                  name="competitionEndDate"
-                  value={competitionEndDate}
-                  onChange={(e) => setCompetitionEndDate(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-bold text-gray-800 mb-1.5">
-                  Payment Type <span className="text-red-600">*</span>
-                </label>
-                <select
-                  id="payment-type"
-                  name="payment"
-                  value={payment}
-                  onChange={(e) => setPayment(e.target.value)}
-                  required
-                  className="flex w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent shadow-sm"
-                >
-                  <option value="free">Free</option>
-                  <option value="paid">Paid</option>
-                </select>
-              </div>
-
-              {payment === "paid" && (
-                <div>
-                  <Input
-                    id="competition-fee"
-                    name="fee"
-                    label="Fee (with currency)"
-                    required
-                    value={fee}
-                    onChange={(e) => setFee(e.target.value)}
-                    placeholder="e.g., $50 or ₹1000"
-                    className="focus:border-blue-500 focus:ring-blue-500"
-                  />
+                  <Element subject="CompetitionForm" elementKey="field.description">
+                    <div className="w-full md:col-span-2">
+                      <label className="block text-sm font-bold text-gray-800 mb-1.5">
+                        Description <span className="text-red-600">*</span>
+                      </label>
+                      <textarea
+                        id="competition-description"
+                        name="description"
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        required
+                        rows={4}
+                        className="flex w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent shadow-sm"
+                      />
+                    </div>
+                  </Element>
                 </div>
-              )}
-            </div>
-          </FormSection>
+              </Element>
 
-          <FormSection title="Competition Details">
-            <MultiForm
-              className="mb-5"
-              placeholder="Eligibility"
-              values={eligibility}
-              setArray={setEligibility}
-              legend="Eligibility Criteria"
-              fieldLabel="Eligibility"
-              name="eligibility"
-              required
-            />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                <Element subject="CompetitionForm" elementKey="section.dates">
+                  <Element subject="CompetitionForm" elementKey="field.application_start_date">
+                    <div>
+                      <DateFieldGroup
+                        name="applicationStartDate"
+                        value={applicationStartDate}
+                        onChange={(e) => setApplicationStartDate(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </Element>
 
-            <MultiForm
-              className="mb-5"
-              placeholder="Reference Link"
-              values={referenceLinks}
-              setArray={setReferenceLinks}
-              legend="Reference Links"
-              fieldLabel="Link"
-              name="referenceLinks"
-            />
+                  <Element subject="CompetitionForm" elementKey="field.application_end_date">
+                    <div>
+                      <DateFieldGroup
+                        name="applicationEndDate"
+                        value={applicationEndDate}
+                        onChange={(e) => setApplicationEndDate(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </Element>
 
-            <MultiForm
-              className="mb-5"
-              placeholder="Requirement"
-              values={requirements}
-              setArray={setRequirements}
-              legend="Requirements"
-              fieldLabel="Requirement"
-              name="requirements"
-              required
-            />
-          </FormSection>
+                  <Element subject="CompetitionForm" elementKey="field.competition_start_date">
+                    <div>
+                      <DateFieldGroup
+                        name="competitionStartDate"
+                        value={competitionStartDate}
+                        onChange={(e) => setCompetitionStartDate(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </Element>
+
+                  <Element subject="CompetitionForm" elementKey="field.competition_end_date">
+                    <div>
+                      <DateFieldGroup
+                        name="competitionEndDate"
+                        value={competitionEndDate}
+                        onChange={(e) => setCompetitionEndDate(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </Element>
+                </Element>
+
+                <Element subject="CompetitionForm" elementKey="section.payment">
+                  <Element subject="CompetitionForm" elementKey="field.payment">
+                    <div>
+                      <label className="block text-sm font-bold text-gray-800 mb-1.5">
+                        Payment Type <span className="text-red-600">*</span>
+                      </label>
+                      <select
+                        id="payment-type"
+                        name="payment"
+                        value={payment}
+                        onChange={(e) => setPayment(e.target.value)}
+                        required
+                        className="flex w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent shadow-sm"
+                      >
+                        <option value="free">Free</option>
+                        <option value="paid">Paid</option>
+                      </select>
+                    </div>
+                  </Element>
+
+                  {payment === "paid" && (
+                    <Element subject="CompetitionForm" elementKey="field.fee">
+                      <div>
+                        <Input
+                          id="competition-fee"
+                          name="fee"
+                          label="Fee (with currency)"
+                          required
+                          value={fee}
+                          onChange={(e) => setFee(e.target.value)}
+                          placeholder="e.g., $50 or ₹1000"
+                          className="focus:border-blue-500 focus:ring-blue-500"
+                        />
+                      </div>
+                    </Element>
+                  )}
+                </Element>
+              </div>
+            </FormSection>
+          )}
+
+          <Element subject="CompetitionForm" elementKey="section.criteria">
+            <FormSection title="Competition Details">
+              <Element subject="CompetitionForm" elementKey="field.eligibility">
+                <MultiForm
+                  className="mb-5"
+                  placeholder="Eligibility"
+                  values={eligibility}
+                  setArray={setEligibility}
+                  legend="Eligibility Criteria"
+                  fieldLabel="Eligibility"
+                  name="eligibility"
+                  required
+                  canAdd={can("field.eligibility.add")}
+                  canRemove={can("field.eligibility.remove")}
+                />
+              </Element>
+
+              <Element subject="CompetitionForm" elementKey="field.reference_links">
+                <MultiForm
+                  className="mb-5"
+                  placeholder="Reference Link"
+                  values={referenceLinks}
+                  setArray={setReferenceLinks}
+                  legend="Reference Links"
+                  fieldLabel="Link"
+                  name="referenceLinks"
+                  canAdd={can("field.reference_links.add")}
+                  canRemove={can("field.reference_links.remove")}
+                />
+              </Element>
+
+              <Element subject="CompetitionForm" elementKey="field.requirements">
+                <MultiForm
+                  className="mb-5"
+                  placeholder="Requirement"
+                  values={requirements}
+                  setArray={setRequirements}
+                  legend="Requirements"
+                  fieldLabel="Requirement"
+                  name="requirements"
+                  required
+                  canAdd={can("field.requirements.add")}
+                  canRemove={can("field.requirements.remove")}
+                />
+              </Element>
+            </FormSection>
+          </Element>
 
           <div className="flex justify-end space-x-4">
-            <Button
-              type="button"
-              className="px-8 py-3 font-semibold rounded-full shadow-lg hover:from-purple-600 hover:to-indigo-700 transition"
-              onClick={() => router.push("/protected/competition/report")}
-              variant="outline"
-              size="lg"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              isLoading={isLoading}
-              size="lg"
-              className="px-8 py-3 font-semibold bg-gradient-to-r from-purple-500 to-indigo-600 text-white rounded-full shadow-lg hover:from-purple-600 hover:to-indigo-700 transition"
-            >
-              Update
-            </Button>
+            <Element subject="CompetitionForm" elementKey="cancel">
+              <Button
+                type="button"
+                className="px-8 py-3 font-semibold rounded-full shadow-lg hover:from-purple-600 hover:to-indigo-700 transition"
+                onClick={() => router.push("/protected/competition/report")}
+                variant="outline"
+                size="lg"
+              >
+                Cancel
+              </Button>
+            </Element>
+            <Element subject="CompetitionForm" elementKey="submit">
+              <Button
+                type="submit"
+                isLoading={isLoading}
+                size="lg"
+                className="px-8 py-3 font-semibold bg-gradient-to-r from-purple-500 to-indigo-600 text-white rounded-full shadow-lg hover:from-purple-600 hover:to-indigo-700 transition"
+              >
+                Update
+              </Button>
+            </Element>
           </div>
         </form>
       </div>

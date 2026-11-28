@@ -10,7 +10,7 @@ import SearchableSelect from "@/components/form/SearchableSelect";
 import { SchoolWithAddress } from "@/lib/db/school/type";
 import { User } from "@prisma/client";
 import DateFieldGroup from "@/components/form/DateField";
-import { Element } from "@/components/authz";
+import { Element, useAppAbility } from "@/components/authz";
 
 interface DetailItem {
   key: string;
@@ -26,6 +26,9 @@ export default function SchoolVisitForm() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  // Saving and cancelling go to the Sarthi page, which some roles (e.g. incharge) can't open.
+  const canOpenSarthi = useAppAbility().can("view", "Drawer", "nav.sarthi");
   const [schools, setSchools] = useState<SchoolWithAddress[]>([]);
   const [selectedSchool, setSelectedSchool] = useState<string | null>(null);
   const [schoolUsers, setSchoolUsers] = useState<UserWithRole[]>([]);
@@ -124,13 +127,15 @@ export default function SchoolVisitForm() {
   };
 
   const removeDetailField = (index: number) => {
-    setDetails(details.filter((_, i) => i !== index));
+    // The + button sits on the last row, so clear the only row instead of removing it.
+    setDetails(details.length > 1 ? details.filter((_, i) => i !== index) : [{ key: "", value: "" }]);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
+    setSaved(false);
 
     try {
       const detailsMap = new Map();
@@ -162,7 +167,16 @@ export default function SchoolVisitForm() {
         throw new Error(errorData.message || "Failed to submit the form");
       }
 
-      router.push("/protected/school-visits/report");
+      if (canOpenSarthi) {
+        router.push("/protected/sarthi");
+      } else {
+        setSaved(true);
+        setFormData({ school_id: "", visit_date: "", poc_id: "", other_poc: "", uc_submissions: "", planned_showcase_date: "", school_performance: "" });
+        setSelectedSchool(null);
+        setSchoolUsers([]);
+        setIsOtherPOC(false);
+        setDetails([{ key: "", value: "" }]);
+      }
     } catch (error) {
       if (error instanceof Error) {
         setError(error.message);
@@ -185,6 +199,12 @@ export default function SchoolVisitForm() {
             Fill out the form below to add a new school visit.
           </p>
         </div>
+
+        {saved && (
+          <div className="bg-green-50 text-green-700 p-4 rounded-md mb-3 text-sm">
+            School visit saved. You can add another below.
+          </div>
+        )}
 
         {error && (
           <div className="bg-red-50 flex gap-3 items-center text-red-500 p-4 rounded-md mb-3">
@@ -212,128 +232,143 @@ export default function SchoolVisitForm() {
         <form onSubmit={handleSubmit} className="space-y-8">
           <FormSection title="Basic Information">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
-              <div className="w-full md:col-span-2">
-                <SearchableSelect<string>
-                  label="School"
-                  options={schools.map((s) => ({ value: String(s.id), label: s.name }))}
-                  value={formData.school_id || null}
-                  onChange={(val) => {
-                    const v = (Array.isArray(val) ? val[0] : val) ?? "";
-                    setSelectedSchool(v);
-                    setFormData((prev) => ({ ...prev, school_id: v, poc_id: "" }));
-                    setSchoolUsers([]);
-                  }}
-                />
-              </div>
+              <Element subject="SchoolVisitForm" elementKey="field.school_id">
+                <div className="w-full md:col-span-2">
+                  <SearchableSelect<string>
+                    label="School"
+                    options={schools.map((s) => ({ value: String(s.id), label: s.name }))}
+                    value={formData.school_id || null}
+                    onChange={(val) => {
+                      const v = (Array.isArray(val) ? val[0] : val) ?? "";
+                      setSelectedSchool(v);
+                      setFormData((prev) => ({ ...prev, school_id: v, poc_id: "" }));
+                      setSchoolUsers([]);
+                    }}
+                  />
+                </div>
+              </Element>
 
-              <div className="w-full">
-                <DateFieldGroup
-                  name="Visit Date"
-                  value={formData.visit_date}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      visit_date: e.target.value,
-                    }))
-                  }
-                  required
-                />
-              </div>
-
-              <div className="w-full">
-                <SearchableSelect<string>
-                  label="Point of Contact"
-                  options={[
-                    ...schoolUsers.map((u) => ({
-                      value: String(u.id),
-                      label: `${u.first_name} ${u.last_name} - ${u.role}`,
-                    })),
-                    { value: "other", label: "Other" },
-                  ]}
-                  value={formData.poc_id || null}
-                  onChange={(val) => {
-                    const v = (Array.isArray(val) ? val[0] : val) ?? "";
-                    setIsOtherPOC(v === "other");
-                    setFormData((prev) => ({
-                      ...prev,
-                      poc_id: v,
-                      other_poc: v === "other" ? "" : prev.other_poc,
-                    }));
-                  }}
-                />
-              </div>
-
-              {isOtherPOC && (
+              <Element subject="SchoolVisitForm" elementKey="field.visit_date">
                 <div className="w-full">
-                  <Input
-                    type="text"
-                    label="Other POC Name"
-                    value={formData.other_poc}
+                  <DateFieldGroup
+                    name="Visit Date"
+                    value={formData.visit_date}
                     onChange={(e) =>
                       setFormData((prev) => ({
                         ...prev,
-                        other_poc: e.target.value,
+                        visit_date: e.target.value,
+                      }))
+                    }
+                    required
+                  />
+                </div>
+              </Element>
+
+              <Element subject="SchoolVisitForm" elementKey="field.point_of_contact">
+                <div className="w-full">
+                  <SearchableSelect<string>
+                    label="Point of Contact"
+                    options={[
+                      ...schoolUsers.map((u) => ({
+                        value: String(u.id),
+                        label: `${u.first_name} ${u.last_name} - ${u.role}`,
+                      })),
+                      { value: "other", label: "Other" },
+                    ]}
+                    value={formData.poc_id || null}
+                    onChange={(val) => {
+                      const v = (Array.isArray(val) ? val[0] : val) ?? "";
+                      setIsOtherPOC(v === "other");
+                      setFormData((prev) => ({
+                        ...prev,
+                        poc_id: v,
+                        other_poc: v === "other" ? "" : prev.other_poc,
+                      }));
+                    }}
+                  />
+                </div>
+              </Element>
+
+              {isOtherPOC && (
+                <Element subject="SchoolVisitForm" elementKey="field.other_poc_name">
+                  <div className="w-full">
+                    <Input
+                      type="text"
+                      label="Other POC Name"
+                      value={formData.other_poc}
+                      onChange={(e) =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          other_poc: e.target.value,
+                        }))
+                      }
+                      required
+                      className="focus:border-blue-500 focus:ring-blue-500"
+                    />
+                  </div>
+                </Element>
+              )}
+
+              <Element subject="SchoolVisitForm" elementKey="field.no_of_ucs_submitted">
+                <div className="w-full">
+                  <Input
+                    label="No of UCs submitted"
+                    placeholder="Enter a number (eg. 1, 2)"
+                    value={formData.uc_submissions}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        uc_submissions: e.target.value,
                       }))
                     }
                     required
                     className="focus:border-blue-500 focus:ring-blue-500"
                   />
                 </div>
-              )}
+              </Element>
 
-              <div className="w-full">
-                <Input
-                  label="No of UCs submitted"
-                  placeholder="Enter a number (eg. 1, 2)"
-                  value={formData.uc_submissions}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      uc_submissions: e.target.value,
-                    }))
-                  }
-                  required
-                  className="focus:border-blue-500 focus:ring-blue-500"
-                />
-              </div>
+              <Element subject="SchoolVisitForm" elementKey="field.planned_showcase_date">
+                <div className="w-full">
+                  <DateFieldGroup
+                    name="Planned showcase date"
+                    value={formData.planned_showcase_date}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        planned_showcase_date: e.target.value,
+                      }))
+                    }
+                    required
+                  />
+                </div>
+              </Element>
 
-              <div className="w-full">
-                <DateFieldGroup
-                  name="Planned showcase date"
-                  value={formData.planned_showcase_date}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      planned_showcase_date: e.target.value,
-                    }))
-                  }
-                  required
-                />
-              </div>
-
-              <div className="w-full">
-                <SelectField
-                  name="school_performance"
-                  label="School Performance"
-                  value={formData.school_performance}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      school_performance: e.target.value,
-                    }))
-                  }
-                  options={[
-                    { value: "Good performing", label: "Good performing" },
-                    { value: "Medium performing", label: "Medium performing" },
-                    { value: "Bad performing", label: "Bad performing" },
-                  ]}
-                  placeholder="Select performance"
-                  required
-                />
-              </div>
+              <Element subject="SchoolVisitForm" elementKey="field.school_performance">
+                <div className="w-full">
+                  <SelectField
+                    name="school_performance"
+                    label="School Performance"
+                    value={formData.school_performance}
+                    onChange={(e) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        school_performance: e.target.value,
+                      }))
+                    }
+                    options={[
+                      { value: "Good performing", label: "Good performing" },
+                      { value: "Medium performing", label: "Medium performing" },
+                      { value: "Bad performing", label: "Bad performing" },
+                    ]}
+                    placeholder="Select performance"
+                    required
+                  />
+                </div>
+              </Element>
             </div>
           </FormSection>
 
+          <Element subject="SchoolVisitForm" elementKey="field.details">
           <FormSection title="Additional Details">
             <div className="space-y-4">
               {details.map((detail, index) => (
@@ -388,8 +423,20 @@ export default function SchoolVisitForm() {
               ))}
             </div>
           </FormSection>
+          </Element>
 
           <div className="flex justify-end space-x-4">
+            <Element subject="SchoolVisitForm" elementKey="cancel">
+              <Button
+                type="button"
+                className="px-8 py-3 font-semibold rounded-full shadow-lg hover:from-purple-600 hover:to-indigo-700 transition"
+                onClick={() => (canOpenSarthi ? router.push("/protected/sarthi") : router.back())}
+                variant="outline"
+                size="lg"
+              >
+                Cancel
+              </Button>
+            </Element>
             <Element subject="SchoolVisitForm" elementKey="submit">
               <Button
                 type="submit"

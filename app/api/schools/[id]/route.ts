@@ -6,7 +6,7 @@ import { SchoolUpdateInput, schoolSchema } from "@/lib/db/school/type";
 import { requireApiAccess } from "@/lib/authz/guard";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, { action: "view", subject: "School" });
   if (denied) return denied;
 
   try {

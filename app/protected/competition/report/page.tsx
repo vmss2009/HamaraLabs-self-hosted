@@ -15,11 +15,11 @@ import { Slider } from "@mui/material";
 import { useRouter } from "next/navigation";
 import Alert from "@/components/ui/Alert";
 import { EditIcon, DeleteIcon } from "@/components/form/Icons";
-import DetailViewer from "@/components/form/DetailViewer";
+import DetailViewer, { type ColumnType } from "@/components/form/DetailViewer";
 import AssignDialog from "@/components/form/DialogBox";
 import ReportShell from "@/components/form/ReportShell";
 import { Competition } from "@/lib/db/competition/type";
-import { Element, useAppAbility, useGridColumns } from "@/components/authz";
+import { Element, filterDetailColumns, useAppAbility, useGridColumns } from "@/components/authz";
 
 export default function CompetitionReport() {
   const router = useRouter();
@@ -67,20 +67,28 @@ export default function CompetitionReport() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to delete competition");
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          response.status === 403
+            ? "You don't have permission to delete competitions"
+            : errorData.message || "Failed to delete competition",
+        );
       }
 
+      setError(null);
       setSuccess("Competition record deleted sucessfully");
       setTimeout(() => setSuccess(null), 3000);
 
       fetchCompetitions();
     } catch (error) {
       console.error("Error deleting competition:", error);
+      setError(error instanceof Error ? error.message : "Failed to delete competition");
     }
   };
 
   const handleRowClick = (params: GridRowParams<Competition>) => {
     if (!params || !params.row) return;
+    if (!ability.can("view", "CompetitionReport", "row.click-detail")) return;
     setSelectedRow(params.row);
     setDrawerOpen(true);
   };
@@ -121,6 +129,9 @@ export default function CompetitionReport() {
     width: "100%",
   } as React.CSSProperties;
 
+  // List fields are shown (and quick-filtered) as one comma-separated string.
+  const joinList = (value: unknown) => (Array.isArray(value) ? value.filter(Boolean).join(", ") : value);
+
   const columns: GridColDef[] = [
     {
       field: "id",
@@ -129,6 +140,7 @@ export default function CompetitionReport() {
       renderCell: (params) => params.api.getAllRowIds().indexOf(params.id) + 1,
     },
     { field: "name", headerName: "Name", width: 200, renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span> },
+    { field: "description", headerName: "Description", width: 250, renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span> },
     { field: "organised_by", headerName: "Organised By", width: 200, renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span> },
     {
       field: "application_start_date",
@@ -155,6 +167,10 @@ export default function CompetitionReport() {
       valueFormatter: (params) => formatDate(params),
     },
     { field: "payment", headerName: "Payment", width: 100, renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span> },
+    { field: "fee", headerName: "Fee", width: 120, renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span> },
+    { field: "eligibility", headerName: "Eligibility", width: 200, valueGetter: joinList, renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span> },
+    { field: "requirements", headerName: "Requirements", width: 200, valueGetter: joinList, renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span> },
+    { field: "reference_links", headerName: "Reference Links", width: 200, valueGetter: joinList, renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span> },
     {
       field: "actions",
       type: "actions",
@@ -278,7 +294,7 @@ export default function CompetitionReport() {
               ) + 1,
           } : null}
           formtype="Competition"
-          columns={[
+          columns={filterDetailColumns<ColumnType>(ability, "CompetitionReport", [
             { label: "S.No", field: "index" },
             { label: "Name", field: "name" },
             { label: "Description", field: "description" },
@@ -308,7 +324,7 @@ export default function CompetitionReport() {
             { label: "Requirements", field: "requirements" },
             { label: "Payment", field: "payment" },
             { label: "Fee", field: "fee" },
-          ]}
+          ])}
         />
         
         <AssignDialog

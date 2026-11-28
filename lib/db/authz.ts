@@ -117,22 +117,17 @@ export async function getUserRoles(userId: string): Promise<string[]> {
   return u?.roles ?? [];
 }
 
-export async function addPermissionToRole(roleId: string, permissionId: string) {
-  return prisma.rolePermission.upsert({
-    where: {
-      role_id_permission_id: { role_id: roleId, permission_id: permissionId },
-    },
-    create: { role_id: roleId, permission_id: permissionId },
-    update: {},
+// Single statements, so a bulk change applies to every permission or to none.
+export async function addPermissionsToRole(roleId: string, permissionIds: string[]) {
+  return prisma.rolePermission.createMany({
+    data: permissionIds.map((permission_id) => ({ role_id: roleId, permission_id })),
+    skipDuplicates: true,
   });
 }
 
-export async function removePermissionFromRole(
-  roleId: string,
-  permissionId: string,
-) {
+export async function removePermissionsFromRole(roleId: string, permissionIds: string[]) {
   return prisma.rolePermission.deleteMany({
-    where: { role_id: roleId, permission_id: permissionId },
+    where: { role_id: roleId, permission_id: { in: permissionIds } },
   });
 }
 

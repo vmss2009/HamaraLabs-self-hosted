@@ -68,7 +68,7 @@ interface FieldLabelPair {
   field: string;
 }
 
-type ColumnType =
+export type ColumnType =
   | { label: string; type?: "text"; field: string }
   | { label: string; type: "date"; field: string }
   | { label: string; type: "address"; field?: undefined }

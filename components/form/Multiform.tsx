@@ -16,6 +16,9 @@ interface MultiFormProps {
   onUpload?: (index: number, file: File) => Promise<string | { value: string; display?: string; readOnly?: boolean }> | string | { value: string; display?: string; readOnly?: boolean };
   uploadButtonLabel?: string; // default: 'Upload'
   initializeMeta?: (value: string, index: number) => { readOnly?: boolean; display?: string } | null | undefined;
+  // Set false to hide the + / − buttons (e.g. when a permission turns them off).
+  canAdd?: boolean;
+  canRemove?: boolean;
 }
 
 const MultiForm: React.FC<MultiFormProps> = ({
@@ -31,6 +34,8 @@ const MultiForm: React.FC<MultiFormProps> = ({
   onUpload,
   uploadButtonLabel = 'Upload',
   initializeMeta,
+  canAdd = true,
+  canRemove = true,
 }) => {
   const [internalValues, setInternalValues] = useState<string[]>(
     values.length > 0 ? values : [""]
@@ -162,7 +167,7 @@ const MultiForm: React.FC<MultiFormProps> = ({
               </>
             )}
 
-            {index === displayValues.length - 1 && (
+            {canAdd && index === displayValues.length - 1 && (
               <button
                 type="button"
                 onClick={handleAdd}
@@ -173,7 +178,7 @@ const MultiForm: React.FC<MultiFormProps> = ({
               </button>
             )}
 
-            {displayValues.length > 1 && (
+            {canRemove && displayValues.length > 1 && (
               <button
                 type="button"
                 onClick={() => handleRemove(index)}

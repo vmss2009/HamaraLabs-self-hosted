@@ -3,8 +3,11 @@ import { auth } from '@/lib/auth/auth';
 import { updateMessage, deleteMessage } from '@/lib/chat/messages';
 import { prisma } from '@/lib/db/prisma';
 import { requireApiAccess } from "@/lib/authz/guard";
+import { isRoomMember } from '@/lib/chat/rooms';
 
 export async function PATCH(req: Request) {
+  const denied = await requireApiAccess(req, { action: "update", subject: "Message" });
+  if (denied) return denied;
   const session = await auth();
   if(!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const { id, content } = await req.json() as { id: string; content: string };
@@ -20,6 +23,8 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const denied = await requireApiAccess(req, { action: "delete", subject: "Message" });
+  if (denied) return denied;
   const session = await auth();
   if(!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const { searchParams } = new URL(req.url);
@@ -36,8 +41,9 @@ export async function DELETE(req: Request) {
 }
 
 export async function GET(req: Request) {
-  const denied = await requireApiAccess(req);
+  const denied = await requireApiAccess(req, { action: "view", subject: "Message" });
   if (denied) return denied;
+  const session = await auth();
 
   const { searchParams } = new URL(req.url);
   const id = searchParams.get('id');
@@ -56,5 +62,7 @@ export async function GET(req: Request) {
     } as any,
   });
   if (!message) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  // Only the room's members may read its messages.
+  if (session?.user?.id && !(await isRoomMember(message.chatRoomId, session.user.id))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   return NextResponse.json({ message });
 }

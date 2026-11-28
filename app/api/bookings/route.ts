@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
-import { isBefore } from "date-fns";
 import { createNotifications } from "@/lib/db/notification/crud";
-import { requireSelfOrAdmin } from "@/lib/authz/guard";
+import { requireSelfOrAdmin, requireApiAccess } from "@/lib/authz/guard";
+import { isSlotBookable, slotStartIST, startOfDayIST } from "@/lib/calendar/booking-time";
 
 function utcMidnightFromYMD(ymd: string) {
   const [y, m, d] = ymd.split("-").map((n) => parseInt(n, 10));
@@ -10,6 +10,8 @@ function utcMidnightFromYMD(ymd: string) {
 }
 
 export async function GET(req: Request) {
+  const denied = await requireApiAccess(req, { action: "view", subject: "Booking" });
+  if (denied) return denied;
   try {
     const { searchParams } = new URL(req.url);
     const userId = searchParams.get("userId");
@@ -46,6 +48,25 @@ export async function POST(req: Request) {
       return NextResponse.json({ message: "Missing fields" }, { status: 400 });
     }
 
+    if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || typeof startTime !== "string") {
+      return NextResponse.json({ message: "Invalid date or time" }, { status: 400 });
+    }
+
+    const dayStartUtc = utcMidnightFromYMD(date);
+    const dayEndUtc = new Date(dayStartUtc.getTime() + 24 * 60 * 60 * 1000);
+    const now = new Date();
+
+    if (Number.isNaN(dayStartUtc.getTime()) || !slotStartIST(dayStartUtc, startTime)) {
+      return NextResponse.json({ message: "Invalid date or time" }, { status: 400 });
+    }
+    if (startOfDayIST(dayStartUtc) < startOfDayIST(now)) {
+      return NextResponse.json({ message: "Cannot book past dates" }, { status: 400 });
+    }
+    // Same cutoff the public calendar uses to hide slots, so a direct request can't get around it.
+    if (!isSlotBookable(dayStartUtc, startTime, now)) {
+      return NextResponse.json({ message: "This time slot is no longer available to book" }, { status: 409 });
+    }
+
     if (slotId) {
       const slot = await prisma.slot.findUnique({ where: { id: String(slotId) } });
       if (!slot) return NextResponse.json({ message: "Invalid slotId" }, { status: 400 });
@@ -53,14 +74,6 @@ export async function POST(req: Request) {
 
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) return NextResponse.json({ message: "User not found" }, { status: 404 });
-
-    const dayStartUtc = utcMidnightFromYMD(date);
-    const dayEndUtc = new Date(dayStartUtc.getTime() + 24 * 60 * 60 * 1000);
-
-    const todayUtcMidnight = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate(), 0, 0, 0, 0));
-    if (isBefore(dayStartUtc, todayUtcMidnight)) {
-      return NextResponse.json({ message: "Cannot book past dates" }, { status: 400 });
-    }
 
     const schedule = await prisma.schedule.findFirst({
       where: { userId: user.id, date: { gte: dayStartUtc, lt: dayEndUtc } },
@@ -121,15 +134,6 @@ export async function POST(req: Request) {
       } catch (notifErr) {
         console.error("Failed to send booking notification:", notifErr);
         // Don't fail the booking if notification fails
-      }
-
-      try {
-        const callOnBook = (user.user_meta_data as Record<string, unknown>)?.callOnBook === true;
-        if (callOnBook) {
-          await fetch("https://us-central1-hamaralabs-prod.cloudfunctions.net/phoneCall/call").catch(() => {});
-        }
-      } catch (extErr) {
-        console.error("callOnBook external trigger failed", extErr);
       }
 
       return NextResponse.json({ booking }, { status: 201 });

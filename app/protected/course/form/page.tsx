@@ -8,10 +8,12 @@ import { useRouter } from "next/navigation";
 import MultiForm from "@/components/form/Multiform";
 import DateFieldGroup from "@/components/form/DateField";
 import { Input } from "@/components/form/Input";
-import { Element } from "@/components/authz";
+import { Element, useAppAbility } from "@/components/authz";
 
 export default function CourseForm() {
   const router = useRouter();
+  const ability = useAppAbility();
+  const can = (key: string) => ability.can("view", "CourseForm", key);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [organisedBy, setOrganisedBy] = useState("");
@@ -113,174 +115,224 @@ export default function CourseForm() {
         )}
 
         <form onSubmit={onSubmit} className="space-y-8 text-black">
-          <FormSection title="Basic Information">
-            <div className=" space-y-6">
-              <div>
-                <Input
-                  id="course-name"
-                  name="name"
-                  label="Course Name"
-                  setvalue={setOrganisedBy}
-                  required
-                  placeholder="Enter course name"
-                  className="focus:border-blue-500 focus:ring-blue-500"
-                />
+          {(can("section.basic") || can("section.dates")) && (
+            <FormSection title="Basic Information">
+              <div className=" space-y-6">
+                <Element subject="CourseForm" elementKey="section.basic">
+                  <Element subject="CourseForm" elementKey="field.name">
+                    <div>
+                      <Input
+                        id="course-name"
+                        name="name"
+                        label="Course Name"
+                        required
+                        placeholder="Enter course name"
+                        className="focus:border-blue-500 focus:ring-blue-500"
+                      />
+                    </div>
+                  </Element>
+
+                  <Element subject="CourseForm" elementKey="field.description">
+                    <div>
+                      <label className="block mb-2 text-sm font-bold text-gray-700">
+                        Description <span className="text-red-600">*</span>
+                      </label>
+                      <textarea
+                        required
+                        name="description"
+                        rows={4}
+                        placeholder="Enter description"
+                        className="w-full px-4 py-3 border border-gray-300 rounded-xl resize-none"
+                      ></textarea>
+                    </div>
+                  </Element>
+
+                  <Element subject="CourseForm" elementKey="field.organised_by">
+                    <div>
+                      <label className="block mb-2 text-sm font-bold text-gray-700">
+                        Organised By <span className="text-red-600">*</span>
+                      </label>
+
+                      <select
+                        required
+                        value={isExternal ? "External" : organisedBy}
+                        onChange={handleSelectChange}
+                        className="w-full px-4 py-3 border border-gray-300 rounded-xl"
+                      >
+                        <option value="">Select</option>
+                        <option value="AIM">AIM</option>
+                        <option value="External">External</option>
+                      </select>
+
+                      {isExternal && (
+                        <Input
+                          type="text"
+                          name="organisedby"
+                          id="organisedby"
+                          value={organisedBy}
+                          onChange={(e) => setOrganisedBy(e.target.value)}
+                          placeholder="Enter external organizer name"
+                          className="w-full  px-4 py-3 border border-gray-300 rounded-xl"
+                          required
+                        />
+                      )}
+                    </div>
+                  </Element>
+                </Element>
+
+                <Element subject="CourseForm" elementKey="section.dates">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                    <Element subject="CourseForm" elementKey="field.application_start_date">
+                      <div>
+                        <DateFieldGroup name="applicationStartDate" required />
+                      </div>
+                    </Element>
+                    <Element subject="CourseForm" elementKey="field.application_end_date">
+                      <div>
+                        <DateFieldGroup name="applicationEndDate" required />
+                      </div>
+                    </Element>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                    <Element subject="CourseForm" elementKey="field.course_start_date">
+                      <div>
+                        <DateFieldGroup name="courseStartDate" required />
+                      </div>
+                    </Element>
+
+                    <Element subject="CourseForm" elementKey="field.course_end_date">
+                      <div>
+                        <DateFieldGroup name="courseEndDate" required />
+                      </div>
+                    </Element>
+                  </div>
+                </Element>
               </div>
+            </FormSection>
+          )}
 
-              <div>
-                <label className="block mb-2 text-sm font-bold text-gray-700">
-                  Description <span className="text-red-600">*</span>
-                </label>
-                <textarea
-                  required
-                  name="description"
-                  rows={4}
-                  placeholder="Enter description"
-                  className="w-full px-4 py-3 border border-gray-300 rounded-xl resize-none"
-                ></textarea>
-              </div>
-
-              <div>
-                <label className="block mb-2 text-sm font-bold text-gray-700">
-                  Organised By <span className="text-red-600">*</span>
-                </label>
-
-                <select
-                  required
-                  value={isExternal ? "External" : organisedBy}
-                  onChange={handleSelectChange}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-xl"
-                >
-                  <option value="">Select</option>
-                  <option value="AIM">AIM</option>
-                  <option value="External">External</option>
-                </select>
-
-                {isExternal && (
-                  <Input
-                    type="text"
-                    name="organisedby"
-                    id="organisedby"
-                    value={organisedBy}
-                    onChange={(e) => setOrganisedBy(e.target.value)}
-                    placeholder="Enter external organizer name"
-                    className="w-full  px-4 py-3 border border-gray-300 rounded-xl"
-                    required
-                  />
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                <div>
-                  <DateFieldGroup name="applicationStartDate" required />
+          <Element subject="CourseForm" elementKey="section.eligibility">
+            <FormSection title="Eligibility">
+              <div className="">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-3">
+                  <Element subject="CourseForm" elementKey="field.eligibility_from">
+                    <div>
+                      <label className="block mb-2 text-sm font-bold text-gray-700">
+                        From <span className="text-red-600">*</span>
+                      </label>
+                      <select
+                        name="eligibilityFrom"
+                        className="w-full px-4 py-3 border border-gray-300 rounded-xl"
+                        required
+                      >
+                        <option value="">Select</option>
+                        <option value="6th">6th</option>
+                        <option value="7th">7th</option>
+                        <option value="8th">8th</option>
+                        <option value="9th">9th</option>
+                        <option value="10th">10th</option>
+                        <option value="11th">11th</option>
+                        <option value="12th">12th</option>
+                      </select>
+                    </div>
+                  </Element>
+                  <Element subject="CourseForm" elementKey="field.eligibility_to">
+                    <div>
+                      <label className="block mb-2 text-sm font-bold text-gray-700">
+                        To <span className="text-red-600">*</span>
+                      </label>
+                      <select
+                        name="eligibilityTo"
+                        className="w-full px-4 py-3 border border-gray-300 rounded-xl"
+                        required
+                      >
+                        <option value="">Select</option>
+                        <option value="6th">6th</option>
+                        <option value="7th">7th</option>
+                        <option value="8th">8th</option>
+                        <option value="9th">9th</option>
+                        <option value="10th">10th</option>
+                        <option value="11th">11th</option>
+                        <option value="12th">12th</option>
+                      </select>
+                    </div>
+                  </Element>
                 </div>
-                <div>
-                  <DateFieldGroup name="applicationEndDate" required />
-                </div>
               </div>
+            </FormSection>
+          </Element>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                <div>
-                  <DateFieldGroup name="courseStartDate" required />
+          <Element subject="CourseForm" elementKey="section.metadata">
+            {(can("field.requirements") || can("field.course_tags")) && (
+              <FormSection title="Requirements & Tags">
+                <div className="">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <Element subject="CourseForm" elementKey="field.requirements">
+                      <div>
+                        <MultiForm
+                          placeholder="Requirement"
+                          className="space-y-4"
+                          values={requirements}
+                          setArray={setRequirements}
+                          legend="Requirements"
+                          fieldLabel="Requirement"
+                          name="requirements"
+                          canAdd={can("field.requirements.add")}
+                          canRemove={can("field.requirements.remove")}
+                        />
+                      </div>
+                    </Element>
+
+                    <Element subject="CourseForm" elementKey="field.course_tags">
+                      <div>
+                        <MultiForm
+                          placeholder="Tag"
+                          className="space-y-4"
+                          values={courseTags}
+                          setArray={setCourseTags}
+                          legend="Course Tags"
+                          fieldLabel="Tag"
+                          name="courseTags"
+                          canAdd={can("field.course_tags.add")}
+                          canRemove={can("field.course_tags.remove")}
+                        />
+                      </div>
+                    </Element>
+                  </div>
                 </div>
+              </FormSection>
+            )}
 
-                <div>
-                  <DateFieldGroup name="courseEndDate" required />
-                </div>
-              </div>
-            </div>
-          </FormSection>
-
-          <FormSection title="Eligibility">
-            <div className="">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-3">
+            <Element subject="CourseForm" elementKey="field.reference_link">
+              <FormSection title="Reference">
                 <div>
                   <label className="block mb-2 text-sm font-bold text-gray-700">
-                    From <span className="text-red-600">*</span>
+                    Reference Link
                   </label>
-                  <select
-                    name="eligibilityFrom"
+                  <input
+                    type="url"
+                    name="referenceLink"
+                    placeholder="Enter reference link"
                     className="w-full px-4 py-3 border border-gray-300 rounded-xl"
-                    required
-                  >
-                    <option value="">Select</option>
-                    <option value="6th">6th</option>
-                    <option value="7th">7th</option>
-                    <option value="8th">8th</option>
-                    <option value="9th">9th</option>
-                    <option value="10th">10th</option>
-                    <option value="11th">11th</option>
-                    <option value="12th">12th</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block mb-2 text-sm font-bold text-gray-700">
-                    To <span className="text-red-600">*</span>
-                  </label>
-                  <select
-                    name="eligibilityTo"
-                    className="w-full px-4 py-3 border border-gray-300 rounded-xl"
-                    required
-                  >
-                    <option value="">Select</option>
-                    <option value="6th">6th</option>
-                    <option value="7th">7th</option>
-                    <option value="8th">8th</option>
-                    <option value="9th">9th</option>
-                    <option value="10th">10th</option>
-                    <option value="11th">11th</option>
-                    <option value="12th">12th</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-          </FormSection>
-
-          <FormSection title="Requirements & Tags">
-            <div className="">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div>
-                  <MultiForm
-                    placeholder="Requirement"
-                    className="space-y-4"
-                    values={requirements}
-                    setArray={setRequirements}
-                    legend="Requirements"
-                    fieldLabel="Requirement"
-                    name="requirements"
                   />
                 </div>
+              </FormSection>
+            </Element>
+          </Element>
 
-                <div>
-                  <MultiForm
-                    placeholder="Tag"
-                    className="space-y-4"
-                    values={courseTags}
-                    setArray={setCourseTags}
-                    legend="Course Tags"
-                    fieldLabel="Tag"
-                    name="courseTags"
-                  />
-                </div>
-              </div>
-            </div>
-          </FormSection>
-
-          <FormSection title="Reference">
-            <div>
-              <label className="block mb-2 text-sm font-bold text-gray-700">
-                Reference Link
-              </label>
-              <input
-                type="url"
-                name="referenceLink"
-                placeholder="Enter reference link"
-                className="w-full px-4 py-3 border border-gray-300 rounded-xl"
-              />
-            </div>
-          </FormSection>
-
-          <div className="flex justify-end w-full">
+          <div className="flex justify-end w-full gap-4">
+            <Element subject="CourseForm" elementKey="cancel">
+              <Button
+                type="button"
+                className="px-8 py-3 font-semibold rounded-full shadow-lg hover:from-purple-600 hover:to-indigo-700 transition"
+                onClick={() => router.push("/protected/course/report")}
+                variant="outline"
+                size="lg"
+              >
+                Cancel
+              </Button>
+            </Element>
             <Element subject="CourseForm" elementKey="submit">
               <Button
                 type="submit"

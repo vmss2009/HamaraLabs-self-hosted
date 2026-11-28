@@ -9,7 +9,7 @@ import { tinkeringActivitySchema } from "@/lib/db/tinkering-activity/type";
 import { requireApiAccess } from "@/lib/authz/guard";
 
 export async function GET(request: Request) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, { action: "view", subject: "TinkeringActivity" });
   if (denied) return denied;
 
   try {
@@ -45,7 +45,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, { action: "create", subject: "TinkeringActivity" });
   if (denied) return denied;
 
   try {

@@ -1,8 +1,11 @@
+import { requireApiAccess } from "@/lib/authz/guard";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { auth } from "@/lib/auth/auth";
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const denied = await requireApiAccess(request, { action: "delete", subject: "Booking" });
+  if (denied) return denied;
   try {
     const session = await auth();
     if (!session?.user?.id) {

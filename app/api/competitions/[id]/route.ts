@@ -8,7 +8,7 @@ import { competitionSchema } from "@/lib/db/competition/type";
 import { requireApiAccess } from "@/lib/authz/guard";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, { action: "view", subject: "Competition" });
   if (denied) return denied;
 
   try {

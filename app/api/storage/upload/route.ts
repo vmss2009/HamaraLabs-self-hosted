@@ -1,3 +1,5 @@
+import { requireApiAccess } from "@/lib/authz/guard";
+import { isRoomMember } from "@/lib/chat/rooms";
 import { NextResponse } from 'next/server';
 import s3 from '@/lib/storage/storage';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
@@ -7,6 +9,9 @@ import { randomUUID } from 'crypto';
 export const runtime = 'nodejs';
 
 export async function POST(req: Request) {
+  // Chat attachments: posting a file is posting a message, in a room the user belongs to.
+  const denied = await requireApiAccess(req, { action: "create", subject: "Message" });
+  if (denied) return denied;
   const session = await auth();
   if(!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const form = await req.formData();
@@ -14,6 +19,7 @@ export async function POST(req: Request) {
   if(!file) return NextResponse.json({ error: 'file required' }, { status: 400 });
   const roomId = form.get('roomId') as string | null;
   if(!roomId) return NextResponse.json({ error: 'roomId required' }, { status: 400 });
+  if (!(await isRoomMember(roomId, session.user.id))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   const arrayBuffer = await file.arrayBuffer();
 
   const userId = session.user.id.replaceAll('/', '_');

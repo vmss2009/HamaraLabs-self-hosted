@@ -18,10 +18,10 @@ import { EditIcon, DeleteIcon } from "@/components/form/Icons";
 import Alert from "@/components/ui/Alert";
 import AssignDialog from "@/components/form/DialogBox";
 import { TinkeringActivityWithSubtopic } from "@/lib/db/tinkering-activity/type";
-import DetailViewer from "@/components/form/DetailViewer";
+import DetailViewer, { type ColumnType } from "@/components/form/DetailViewer";
 import ReportShell from "@/components/form/ReportShell";
 import { TinkeringActivity } from "@/lib/db/tinkering-activity/type";
-import { Element, useAppAbility, useGridColumns } from "@/components/authz";
+import { Element, filterDetailColumns, useAppAbility, useGridColumns } from "@/components/authz";
 
 export default function TinkeringActivityReport() {
   const router = useRouter();
@@ -125,14 +125,21 @@ export default function TinkeringActivityReport() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to delete tinkering activity");
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          response.status === 403
+            ? "You don't have permission to delete tinkering activities"
+            : errorData.message || "Failed to delete tinkering activity",
+        );
       }
 
+      setError(null);
       setSuccess("Tinkering-activity Record deleted sucessfully");
       setTimeout(() => setSuccess(null), 3000);
       fetchActivities();
     } catch (error) {
       console.error("Error deleting tinkering activity:", error);
+      setError(error instanceof Error ? error.message : "Failed to delete tinkering activity");
     }
   };
 
@@ -383,7 +390,7 @@ export default function TinkeringActivityReport() {
             }) : []
           } : null}
           formtype="TinkeringActivity"
-          columns={[
+          columns={filterDetailColumns<ColumnType>(ability, "TinkeringActivityReport", [
             { label: "S.No", field: "index" },
             { label: "Name", field: "name" },
             { label: "Subject", field: "subject_name" },
@@ -397,7 +404,7 @@ export default function TinkeringActivityReport() {
             { label: "Observations", field: "observations" },
             { label: "Extensions", field: "extensions" },
             { label: "Resources", type: 'links', field: 'resources' },
-          ]}
+          ])}
         />
         
         <AssignDialog

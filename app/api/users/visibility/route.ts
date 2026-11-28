@@ -1,8 +1,11 @@
+import { requireApiAccess } from "@/lib/authz/guard";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { auth } from "@/lib/auth/auth";
 
 export async function PATCH(req: NextRequest) {
+  const denied = await requireApiAccess(req, { action: "update", subject: "Schedule" });
+  if (denied) return denied;
   try {
     const session = await auth();
     if (!session?.user?.id) {

@@ -4,7 +4,7 @@ import type { SerializedRule } from "@/lib/authz/types";
 import { SessionProvider } from "next-auth/react";
 import Drawer from "@/components/ui/Drawer";
 import AuthGuard from "@/components/form/AuthGuard";
-import { AbilityProvider } from "@/components/authz";
+import { AbilityProvider, PageGuard } from "@/components/authz";
 
 export default async function ProtectedLayout({
   children,
@@ -30,7 +30,9 @@ export default async function ProtectedLayout({
         <AbilityProvider initialRules={initialRules}>
           <div className="flex">
             <Drawer />
-            <main className="flex-1 w-full">{children}</main>
+            <main className="flex-1 w-full">
+              <PageGuard>{children}</PageGuard>
+            </main>
           </div>
         </AbilityProvider>
       </AuthGuard>

@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth/auth';
 import { getRoomWithMembers, updateRoomMembers, updateRoomName, deleteRoom } from '@/lib/chat/rooms';
+import { requireApiAccess } from '@/lib/authz/guard';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
 export async function GET(req: Request) {
+  const denied = await requireApiAccess(req, { action: "view", subject: "ChatRoom" });
+  if (denied) return denied;
   const session = await auth();
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const { searchParams } = new URL(req.url, BASE_URL);
@@ -19,6 +22,9 @@ export async function GET(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  // Renaming and adding/removing members (the room admin rule still applies).
+  const denied = await requireApiAccess(req, { action: "update", subject: "ChatRoom" });
+  if (denied) return denied;
   const session = await auth();
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const body = await req.json();
@@ -56,6 +62,8 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
+  const denied = await requireApiAccess(req, { action: "delete", subject: "ChatRoom" });
+  if (denied) return denied;
   const session = await auth();
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const { searchParams } = new URL(req.url, BASE_URL);

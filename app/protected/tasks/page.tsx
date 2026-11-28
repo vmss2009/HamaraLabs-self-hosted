@@ -98,6 +98,11 @@ export default function TasksPage() {
     dueDate: "",
   });
 
+  const can = (key: string) => ability.can("view", "TaskReport", key);
+  // A tab's tasks show only when that tab is allowed, not just its button.
+  const allowedTabs = (["assigned", "created"] as const).filter((tab) => can(`tab.${tab}`));
+  const currentTab = allowedTabs.includes(activeTab) ? activeTab : allowedTabs[0];
+
   const schoolNameLookup = useMemo(() => {
     return schools.reduce<Record<string, string>>((acc, school) => {
       acc[school.id] = school.name;
@@ -272,13 +277,14 @@ export default function TasksPage() {
   );
 
   const handleRowClick = (params: GridRowParams) => {
+    if (!can("row.click-detail")) return;
     const firstStudent = params.row.students?.[0]?.student;
     const rowWithSchool = {
       ...params.row,
       school: firstStudent?.school_id 
         ? schoolNameLookup[firstStudent.school_id] || firstStudent.school_id
         : "N/A",
-      index: (activeTab === "assigned" ? assignedTasks : createdTasks).findIndex(
+      index: (currentTab === "assigned" ? assignedTasks : createdTasks).findIndex(
         (t) => t.id === params.row.id
       ) + 1,
     };
@@ -499,8 +505,8 @@ export default function TasksPage() {
     [schoolNameLookup, ability, lineClamp]
   );
 
-  const rows = activeTab === "assigned" ? assignedTasks : createdTasks;
-  const columns = activeTab === "assigned" ? columnsAssigned : columnsCreated;
+  const rows = currentTab === "assigned" ? assignedTasks : currentTab === "created" ? createdTasks : [];
+  const columns = currentTab === "created" ? columnsCreated : columnsAssigned;
   const visibleColumns = useGridColumns("TaskReport", columns);
 
   const openCreateModal = () => {
@@ -613,7 +619,7 @@ export default function TasksPage() {
       <div className="flex gap-3">
         <Element subject="TaskReport" elementKey="tab.assigned">
           <Button
-            variant={activeTab === "assigned" ? "default" : "outline"}
+            variant={currentTab === "assigned" ? "default" : "outline"}
             onClick={() => setActiveTab("assigned")}
           >
             Assigned to me
@@ -621,7 +627,7 @@ export default function TasksPage() {
         </Element>
         <Element subject="TaskReport" elementKey="tab.created">
           <Button
-            variant={activeTab === "created" ? "default" : "outline"}
+            variant={currentTab === "created" ? "default" : "outline"}
             onClick={() => setActiveTab("created")}
           >
             Created by me
@@ -641,6 +647,7 @@ export default function TasksPage() {
         </Alert>
       )}
 
+      {currentTab && (
       <div className="bg-gray-50 rounded-xl shadow-sm">
         <DataGrid
           rows={rows}
@@ -692,11 +699,14 @@ export default function TasksPage() {
           }}
         />
       </div>
+      )}
 
       <TaskDetailViewer
         drawerOpen={drawerOpen}
         closeDrawer={closeDrawer}
         selectedRow={selectedRow}
+        // The drawer follows the grid's column permissions; description has no column.
+        isVisible={(field) => field === "description" || can(`column.${field}`)}
       />
 
       <Modal
@@ -705,35 +715,44 @@ export default function TasksPage() {
         title="Create task"
         footer={
           <>
-            <Button variant="outline" onClick={() => setCreateOpen(false)} disabled={submitting}>
-              Cancel
-            </Button>
-            <Button variant="default" onClick={handleSubmit} disabled={submitting}>
-              {submitting ? "Saving..." : "Save"}
-            </Button>
+            <Element subject="TaskForm" elementKey="cancel">
+              <Button variant="outline" onClick={() => setCreateOpen(false)} disabled={submitting}>
+                Cancel
+              </Button>
+            </Element>
+            <Element subject="TaskForm" elementKey="submit">
+              <Button variant="default" onClick={handleSubmit} disabled={submitting}>
+                {submitting ? "Saving..." : "Save"}
+              </Button>
+            </Element>
           </>
         }
       >
         <div className="space-y-4">
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Title</label>
-            <Input
-              value={formState.title}
-              onChange={(e) => setFormState((s) => ({ ...s, title: e.target.value }))}
-              placeholder="Follow up with student"
-            />
-          </div>
+          <Element subject="TaskForm" elementKey="field.title">
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">Title</label>
+              <Input
+                value={formState.title}
+                onChange={(e) => setFormState((s) => ({ ...s, title: e.target.value }))}
+                placeholder="Follow up with student"
+              />
+            </div>
+          </Element>
 
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Description</label>
-            <textarea
-              className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              rows={3}
-              value={formState.description}
-              onChange={(e) => setFormState((s) => ({ ...s, description: e.target.value }))}
-            />
-          </div>
+          <Element subject="TaskForm" elementKey="field.description">
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">Description</label>
+              <textarea
+                className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                rows={3}
+                value={formState.description}
+                onChange={(e) => setFormState((s) => ({ ...s, description: e.target.value }))}
+              />
+            </div>
+          </Element>
 
+          <Element subject="TaskForm" elementKey="field.school_id">
             <div className="space-y-2">
               <label className="block text-sm font-medium text-gray-700">School</label>
               <select
@@ -757,38 +776,43 @@ export default function TasksPage() {
                 ))}
               </select>
             </div>
+          </Element>
 
-          <div className="space-y-2">
-            <SearchableSelect<string>
-              label="Students *"
-              options={students.map((student) => ({
-                value: student.id,
-                label: `${student.first_name} ${student.last_name}`,
-              }))}
-              value={formState.studentIds}
-              onChange={(vals) => {
-                const list = (Array.isArray(vals) ? vals : vals ? [vals] : []) as string[];
-                setFormState((s) => ({ ...s, studentIds: list }));
-              }}
-              multiple
-              placeholder="Search and select students..."
-              disabled={!formState.schoolId}
-            />
-            {formState.studentIds.length > 0 && (
-              <div className="text-sm text-gray-600">
-                {formState.studentIds.length} student(s) selected
-              </div>
-            )}
-          </div>
+          <Element subject="TaskForm" elementKey="field.student_ids">
+            <div className="space-y-2">
+              <SearchableSelect<string>
+                label="Students *"
+                options={students.map((student) => ({
+                  value: student.id,
+                  label: `${student.first_name} ${student.last_name}`,
+                }))}
+                value={formState.studentIds}
+                onChange={(vals) => {
+                  const list = (Array.isArray(vals) ? vals : vals ? [vals] : []) as string[];
+                  setFormState((s) => ({ ...s, studentIds: list }));
+                }}
+                multiple
+                placeholder="Search and select students..."
+                disabled={!formState.schoolId}
+              />
+              {formState.studentIds.length > 0 && (
+                <div className="text-sm text-gray-600">
+                  {formState.studentIds.length} student(s) selected
+                </div>
+              )}
+            </div>
+          </Element>
 
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Due date</label>
-            <Input
-              type="date"
-              value={formState.dueDate}
-              onChange={(e) => setFormState((s) => ({ ...s, dueDate: e.target.value }))}
-            />
-          </div>
+          <Element subject="TaskForm" elementKey="field.due_date">
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">Due date</label>
+              <Input
+                type="date"
+                value={formState.dueDate}
+                onChange={(e) => setFormState((s) => ({ ...s, dueDate: e.target.value }))}
+              />
+            </div>
+          </Element>
         </div>
       </Modal>
 
@@ -801,97 +825,111 @@ export default function TasksPage() {
         title="Edit task"
         footer={
           <>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setEditOpen(false);
-                setEditingTask(null);
-              }}
-              disabled={submitting}
-            >
-              Cancel
-            </Button>
-            <Button variant="default" onClick={handleEditSubmit} disabled={submitting}>
-              {submitting ? "Updating..." : "Update"}
-            </Button>
+            <Element subject="TaskForm" elementKey="cancel">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setEditOpen(false);
+                  setEditingTask(null);
+                }}
+                disabled={submitting}
+              >
+                Cancel
+              </Button>
+            </Element>
+            <Element subject="TaskForm" elementKey="submit">
+              <Button variant="default" onClick={handleEditSubmit} disabled={submitting}>
+                {submitting ? "Updating..." : "Update"}
+              </Button>
+            </Element>
           </>
         }
       >
         <div className="space-y-4">
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Title</label>
-            <Input
-              value={formState.title}
-              onChange={(e) => setFormState((s) => ({ ...s, title: e.target.value }))}
-              placeholder="Follow up with student"
-            />
-          </div>
+          <Element subject="TaskForm" elementKey="field.title">
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">Title</label>
+              <Input
+                value={formState.title}
+                onChange={(e) => setFormState((s) => ({ ...s, title: e.target.value }))}
+                placeholder="Follow up with student"
+              />
+            </div>
+          </Element>
 
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Description</label>
-            <textarea
-              className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              rows={3}
-              value={formState.description}
-              onChange={(e) => setFormState((s) => ({ ...s, description: e.target.value }))}
-            />
-          </div>
+          <Element subject="TaskForm" elementKey="field.description">
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">Description</label>
+              <textarea
+                className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                rows={3}
+                value={formState.description}
+                onChange={(e) => setFormState((s) => ({ ...s, description: e.target.value }))}
+              />
+            </div>
+          </Element>
 
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">School</label>
-            <select
-              className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              value={formState.schoolId}
-              onChange={(e) => {
-                const nextSchoolId = e.target.value;
-                setFormState((s) => ({ ...s, schoolId: nextSchoolId, studentIds: [] }));
-                if (nextSchoolId) {
-                  fetchStudentsForSchool(nextSchoolId);
-                } else {
-                  setStudents([]);
-                }
-              }}
-            >
-              <option value="">-- Select school --</option>
-              {schools.map((school) => (
-                <option key={school.id} value={school.id}>
-                  {school.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Element subject="TaskForm" elementKey="field.school_id">
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">School</label>
+              <select
+                className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                value={formState.schoolId}
+                onChange={(e) => {
+                  const nextSchoolId = e.target.value;
+                  setFormState((s) => ({ ...s, schoolId: nextSchoolId, studentIds: [] }));
+                  if (nextSchoolId) {
+                    fetchStudentsForSchool(nextSchoolId);
+                  } else {
+                    setStudents([]);
+                  }
+                }}
+              >
+                <option value="">-- Select school --</option>
+                {schools.map((school) => (
+                  <option key={school.id} value={school.id}>
+                    {school.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </Element>
 
-          <div className="space-y-2">
-            <SearchableSelect<string>
-              label="Students *"
-              options={students.map((student) => ({
-                value: student.id,
-                label: `${student.first_name} ${student.last_name}`,
-              }))}
-              value={formState.studentIds}
-              onChange={(vals) => {
-                const list = (Array.isArray(vals) ? vals : vals ? [vals] : []) as string[];
-                setFormState((s) => ({ ...s, studentIds: list }));
-              }}
-              multiple
-              placeholder="Search and select students..."
-              disabled={!formState.schoolId}
-            />
-            {formState.studentIds.length > 0 && (
-              <div className="text-sm text-gray-600">
-                {formState.studentIds.length} student(s) selected
-              </div>
-            )}
-          </div>
+          <Element subject="TaskForm" elementKey="field.student_ids">
+            <div className="space-y-2">
+              <SearchableSelect<string>
+                label="Students *"
+                options={students.map((student) => ({
+                  value: student.id,
+                  label: `${student.first_name} ${student.last_name}`,
+                }))}
+                value={formState.studentIds}
+                onChange={(vals) => {
+                  const list = (Array.isArray(vals) ? vals : vals ? [vals] : []) as string[];
+                  setFormState((s) => ({ ...s, studentIds: list }));
+                }}
+                multiple
+                placeholder="Search and select students..."
+                disabled={!formState.schoolId}
+              />
+              {formState.studentIds.length > 0 && (
+                <div className="text-sm text-gray-600">
+                  {formState.studentIds.length} student(s) selected
+                </div>
+              )}
+            </div>
+          </Element>
 
-          <div className="space-y-2">
-            <label className="block text-sm font-medium text-gray-700">Due date</label>
-            <Input
-              type="date"
-              value={formState.dueDate}
-              onChange={(e) => setFormState((s) => ({ ...s, dueDate: e.target.value }))}
-            />
-          </div>
+          <Element subject="TaskForm" elementKey="field.due_date">
+            <div className="space-y-2">
+              <label className="block text-sm font-medium text-gray-700">Due date</label>
+              <Input
+                type="date"
+                value={formState.dueDate}
+                onChange={(e) => setFormState((s) => ({ ...s, dueDate: e.target.value }))}
+              />
+            </div>
+          </Element>
         </div>
       </Modal>
     </div>

@@ -2,13 +2,13 @@ import { NextRequest } from "next/server";
 import { failure, success } from "@/lib/api/http";
 import { updateUser, deleteUser } from "@/lib/db/auth/user";
 import { prisma } from "@/lib/db/prisma";
-import { requireAdmin } from "../../_auth";
+import { getCaller, isAdminAccount, requireAccess } from "../../_auth";
 
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const adminId = await requireAdmin();
+  const adminId = await requireAccess({ action: "view", subject: "User" });
   if (!adminId) return failure("Forbidden", 403);
 
   const { id } = await params;
@@ -33,9 +33,12 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!await requireAdmin()) return failure("Forbidden", 403);
+  if (!await requireAccess({ action: "update", subject: "User" })) return failure("Forbidden", 403);
+  const caller = await getCaller();
 
   const { id } = await params;
+  // Only an admin may change an admin's account (e.g. its email would let someone sign in as them).
+  if ((await isAdminAccount(id)) && !caller?.isAdmin) return failure("Only an admin can change an admin account", 403);
   const body = await request.json();
   const { first_name, last_name, email } = body;
 
@@ -55,11 +58,14 @@ export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const adminId = await requireAdmin();
+  const adminId = await requireAccess({ action: "delete", subject: "User" });
   if (!adminId) return failure("Forbidden", 403);
 
   const { id } = await params;
   if (id === adminId) return failure("Cannot delete your own account", 400);
+  const caller = await getCaller();
+  // Only an admin may change an admin's account (e.g. its email would let someone sign in as them).
+  if ((await isAdminAccount(id)) && !caller?.isAdmin) return failure("Only an admin can change an admin account", 403);
 
   try {
     await deleteUser(id);

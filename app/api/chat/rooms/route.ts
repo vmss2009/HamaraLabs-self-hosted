@@ -1,8 +1,11 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth/auth';
 import { listRooms, createRoom } from '@/lib/chat/rooms';
+import { requireApiAccess } from '@/lib/authz/guard';
 
-export async function GET() {
+export async function GET(req: Request) {
+  const denied = await requireApiAccess(req, { action: "view", subject: "ChatRoom" });
+  if (denied) return denied;
   const session = await auth();
   if(!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const rooms = await listRooms(session.user!.id);
@@ -10,6 +13,8 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const denied = await requireApiAccess(req, { action: "create", subject: "ChatRoom" });
+  if (denied) return denied;
   try {
     const session = await auth();
     if(!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

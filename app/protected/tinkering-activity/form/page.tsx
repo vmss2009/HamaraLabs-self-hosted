@@ -9,10 +9,12 @@ import SearchableSelect from "@/components/form/SearchableSelect";
 import MultiForm from "@/components/form/Multiform";
 import { Input } from "@/components/form/Input";
 import { Subject, Topic, Subtopic } from "@/lib/db/tinkering-activity/type";
-import { Element } from "@/components/authz";
+import { Element, useAppAbility } from "@/components/authz";
 
 export default function TinkeringActivityForm() {
   const router = useRouter();
+  const ability = useAppAbility();
+  const can = (key: string) => ability.can("view", "TinkeringActivityForm", key);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -241,60 +243,78 @@ export default function TinkeringActivityForm() {
         )}
 
         <form onSubmit={onSubmit} className="space-y-8">
-          <FormSection title="Basic Information">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
-              <div className="w-full md:col-span-2">
-                <Input
-                  name="name"
-                  label="Activity Name"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="focus:border-blue-500  focus:ring-blue-500"
-                />
-              </div>
-              <div className="w-full md:col-span-2">
-                <label className="block text-sm font-bold text-gray-800 mb-1.5">
-                  Introduction <span className="text-red-600">*</span>
-                </label>
-                <textarea
-                  name="introduction"
-                  value={introduction}
-                  onChange={(e) => setIntroduction(e.target.value)}
-                  required
-                  rows={4}
-                  className="flex w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent shadow-sm"
-                />
-              </div>
-            </div>
+          {(can("section.basic") || can("section.classification")) && (
+            <FormSection title="Basic Information">
+              <Element subject="TinkeringActivityForm" elementKey="section.basic">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
+                  <Element subject="TinkeringActivityForm" elementKey="field.name">
+                    <div className="w-full md:col-span-2">
+                      <Input
+                        name="name"
+                        label="Activity Name"
+                        required
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        className="focus:border-blue-500  focus:ring-blue-500"
+                      />
+                    </div>
+                  </Element>
+                  <Element subject="TinkeringActivityForm" elementKey="field.introduction">
+                    <div className="w-full md:col-span-2">
+                      <label className="block text-sm font-bold text-gray-800 mb-1.5">
+                        Introduction <span className="text-red-600">*</span>
+                      </label>
+                      <textarea
+                        name="introduction"
+                        value={introduction}
+                        onChange={(e) => setIntroduction(e.target.value)}
+                        required
+                        rows={4}
+                        className="flex w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent shadow-sm"
+                      />
+                    </div>
+                  </Element>
+                </div>
+              </Element>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
-              <SearchableSelect<string>
-                label="Subject"
-                options={subjects.map((s) => ({ value: s.id.toString(), label: s.subject_name }))}
-                value={selectedSubject || null}
-                onChange={(v) => setSelectedSubject((Array.isArray(v) ? v[0] : v) ?? "")}
-              />
+              <Element subject="TinkeringActivityForm" elementKey="section.classification">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                  <Element subject="TinkeringActivityForm" elementKey="field.subject">
+                    <SearchableSelect<string>
+                      label="Subject"
+                      options={subjects.map((s) => ({ value: s.id.toString(), label: s.subject_name }))}
+                      value={selectedSubject || null}
+                      onChange={(v) => setSelectedSubject((Array.isArray(v) ? v[0] : v) ?? "")}
+                    />
+                  </Element>
 
-              <SearchableSelect<string>
-                label="Topic"
-                options={topics.map((t) => ({ value: t.id.toString(), label: t.topic_name }))}
-                value={selectedTopic || null}
-                onChange={(v) => setSelectedTopic((Array.isArray(v) ? v[0] : v) ?? "")}
-                className={!selectedSubject ? "opacity-50 pointer-events-none" : ""}
-              />
+                  <Element subject="TinkeringActivityForm" elementKey="field.topic">
+                    <SearchableSelect<string>
+                      label="Topic"
+                      options={topics.map((t) => ({ value: t.id.toString(), label: t.topic_name }))}
+                      value={selectedTopic || null}
+                      onChange={(v) => setSelectedTopic((Array.isArray(v) ? v[0] : v) ?? "")}
+                      className={!selectedSubject ? "opacity-50 pointer-events-none" : ""}
+                    />
+                  </Element>
 
-              <SearchableSelect<string>
-                label="Subtopic"
-                options={subtopics.map((st) => ({ value: st.id.toString(), label: st.subtopic_name }))}
-                value={selectedSubtopic || null}
-                onChange={(v) => setSelectedSubtopic((Array.isArray(v) ? v[0] : v) ?? "")}
-                className={!selectedTopic ? "opacity-50 pointer-events-none" : ""}
-              />
-            </div>
-          </FormSection>
+                  <Element subject="TinkeringActivityForm" elementKey="field.subtopic">
+                    <SearchableSelect<string>
+                      label="Subtopic"
+                      options={subtopics.map((st) => ({ value: st.id.toString(), label: st.subtopic_name }))}
+                      value={selectedSubtopic || null}
+                      onChange={(v) => setSelectedSubtopic((Array.isArray(v) ? v[0] : v) ?? "")}
+                      className={!selectedTopic ? "opacity-50 pointer-events-none" : ""}
+                    />
+                  </Element>
+                </div>
+              </Element>
+            </FormSection>
+          )}
 
+          <Element subject="TinkeringActivityForm" elementKey="section.content">
           <FormSection title="Activity Details" className="">
+            <Element subject="TinkeringActivityForm" elementKey="field.goals">
             <MultiForm
               className="mb-5"
               placeholder="Goal"
@@ -303,8 +323,12 @@ export default function TinkeringActivityForm() {
               legend="Goals"
               fieldLabel="Goal"
               name="goals"
+              canAdd={can("field.goals.add")}
+              canRemove={can("field.goals.remove")}
             />
+            </Element>
 
+            <Element subject="TinkeringActivityForm" elementKey="field.materials">
             <MultiForm
               placeholder="Material"
               className="mb-5"
@@ -313,8 +337,12 @@ export default function TinkeringActivityForm() {
               legend="Materials"
               fieldLabel="Material"
               name="materials"
+              canAdd={can("field.materials.add")}
+              canRemove={can("field.materials.remove")}
             />
+            </Element>
 
+            <Element subject="TinkeringActivityForm" elementKey="field.instructions">
             <MultiForm
               placeholder="Instruction"
               className="mb-5"
@@ -323,8 +351,12 @@ export default function TinkeringActivityForm() {
               legend="Instructions"
               fieldLabel="Instruction"
               name="instructions"
+              canAdd={can("field.instructions.add")}
+              canRemove={can("field.instructions.remove")}
             />
+            </Element>
 
+            <Element subject="TinkeringActivityForm" elementKey="field.tips">
             <MultiForm
               className="mb-5"
               placeholder="Tip"
@@ -333,8 +365,12 @@ export default function TinkeringActivityForm() {
               legend="Tips"
               fieldLabel="Tip"
               name="tips"
+              canAdd={can("field.tips.add")}
+              canRemove={can("field.tips.remove")}
             />
+            </Element>
 
+            <Element subject="TinkeringActivityForm" elementKey="field.observations">
             <MultiForm
               className="mb-5"
               placeholder="Observation"
@@ -343,8 +379,12 @@ export default function TinkeringActivityForm() {
               legend="Observations"
               fieldLabel="Observation"
               name="observations"
+              canAdd={can("field.observations.add")}
+              canRemove={can("field.observations.remove")}
             />
+            </Element>
 
+            <Element subject="TinkeringActivityForm" elementKey="field.extensions">
             <MultiForm
               className="mb-5"
               placeholder="Extension"
@@ -353,8 +393,12 @@ export default function TinkeringActivityForm() {
               legend="Extensions"
               fieldLabel="Extension"
               name="extensions"
+              canAdd={can("field.extensions.add")}
+              canRemove={can("field.extensions.remove")}
             />
+            </Element>
 
+            <Element subject="TinkeringActivityForm" elementKey="field.resources">
             <MultiForm
               className="mb-5"
               placeholder="Resource"
@@ -363,7 +407,9 @@ export default function TinkeringActivityForm() {
               legend="Resources"
               fieldLabel="Resource"
               name="resources"
-              onUpload={async (idx, file) => {
+              canAdd={can("field.resources.add")}
+              canRemove={can("field.resources.remove")}
+              onUpload={!can("field.resources.upload") ? undefined : async (idx, file) => {
                 const id = Math.random().toString(36).slice(2);
                 setPendingFiles((prev) => ({ ...prev, [idx]: { file, id, display: file.name } }));
                 return { value: `${PENDING_PREFIX}${id}`, display: file.name, readOnly: true };
@@ -385,9 +431,22 @@ export default function TinkeringActivityForm() {
                 return null;
               }}
             />
+            </Element>
           </FormSection>
+          </Element>
 
           <div className="flex justify-end space-x-4">
+            <Element subject="TinkeringActivityForm" elementKey="cancel">
+              <Button
+                type="button"
+                className="px-8 py-3 font-semibold rounded-full shadow-lg hover:from-purple-600 hover:to-indigo-700 transition"
+                onClick={() => router.push("/protected/tinkering-activity/report")}
+                variant="outline"
+                size="lg"
+              >
+                Cancel
+              </Button>
+            </Element>
             <Element subject="TinkeringActivityForm" elementKey="submit">
               <Button
                 type="submit"
