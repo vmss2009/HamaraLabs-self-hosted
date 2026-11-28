@@ -12,14 +12,14 @@ import {
 } from "@mui/x-data-grid";
 import { Button } from "@/components/ui/Button";
 import { Slider } from "@mui/material";
-import DetailViewer from "@/components/form/DetailViewer";
+import DetailViewer, { type ColumnType } from "@/components/form/DetailViewer";
 import { useRouter } from "next/navigation";
 import { EditIcon, DeleteIcon } from "@/components/form/Icons";
 import ReportShell from "@/components/form/ReportShell";
 import Alert from "@/components/ui/Alert";
 import AssignDialog from "@/components/form/DialogBox";
 import { Course } from "@/lib/db/course/type";
-import { Element, useAppAbility, useGridColumns } from "@/components/authz";
+import { Element, filterDetailColumns, useAppAbility, useGridColumns } from "@/components/authz";
 
 export default function CourseReport() {
   const router = useRouter();
@@ -87,6 +87,7 @@ export default function CourseReport() {
   };
 
   const handleRowClick = (params: GridRowParams<Course>) => {
+    if (!ability.can("view", "CourseReport", "row.click-detail")) return;
     setSelectedRow(params.row);
     setDrawerOpen(true);
   };
@@ -282,7 +283,7 @@ export default function CourseReport() {
               courses.findIndex((course) => course.id === selectedRow?.id) + 1,
           } : null}
           formtype="Course"
-          columns={[
+          columns={filterDetailColumns<ColumnType>(ability, "CourseReport", [
             { label: "S.No", field: "index" },
             { label: "Name", field: "name" },
             { label: "Description", field: "description" },
@@ -318,7 +319,7 @@ export default function CourseReport() {
             { label: "Reference Link", field: "reference_link" },
             { label: "Requirements", field: "requirements" },
             { label: "Course Tags", field: "course_tags" },
-          ]}
+          ])}
         />
         
         <AssignDialog

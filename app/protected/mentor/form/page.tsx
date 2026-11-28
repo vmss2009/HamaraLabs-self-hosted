@@ -230,7 +230,18 @@ export default function MentorForm() {
           </FormSection>
           </Element>
 
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-4">
+            <Element subject="MentorForm" elementKey="cancel">
+              <Button
+                type="button"
+                className="px-8 py-3 font-semibold rounded-full shadow-lg hover:from-purple-600 hover:to-indigo-700 transition"
+                onClick={() => router.push("/protected/mentor/report")}
+                variant="outline"
+                size="lg"
+              >
+                Cancel
+              </Button>
+            </Element>
             <Element subject="MentorForm" elementKey="submit">
               <Button
                 type="submit"

@@ -80,26 +80,16 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "field.city",
     "field.pincode",
     "field.in_charges",
-    "field.in_charges.add",
-    "field.in_charges.remove",
     "field.principals",
-    "field.principals.add",
-    "field.principals.remove",
     "field.correspondents",
-    "field.correspondents.add",
-    "field.correspondents.remove",
     "field.syllabus",
     "field.website_url",
     "field.paid_subscription",
     "field.social_links",
-    "field.social_links.add",
-    "field.social_links.remove",
   ],
   SchoolReport: [
-    "table",
     "tool.quick-filter",
     "tool.column-visibility",
-    "tool.export",
     "column.name",
     "column.udise_code",
     "column.is_ATL",
@@ -120,13 +110,6 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "row.click-detail",
     "row.edit",
     "row.delete",
-    "filter.syllabus",
-    "filter.atl",
-    "filter.paid",
-    "bulk.delete",
-    "export.csv",
-    "export.pdf",
-    "detail.drawer",
   ],
 
   StudentForm: [
@@ -145,14 +128,10 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "field.comments",
     "field.gender",
     "field.guardians",
-    "field.guardians.add",
-    "field.guardians.remove",
   ],
   StudentReport: [
-    "table",
     "tool.quick-filter",
     "tool.column-visibility",
-    "tool.export",
     "column.first_name",
     "column.last_name",
     "column.email",
@@ -163,20 +142,10 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "column.section",
     "column.aspiration",
     "column.comments",
-    "column.guardians",
     "row.click-detail",
     "row.edit",
     "row.delete",
-    "row.view-snapshot",
     "row.open-calendar",
-    "filter.school",
-    "filter.class",
-    "filter.gender",
-    "bulk.delete",
-    "bulk.assign-task",
-    "export.csv",
-    "export.pdf",
-    "detail.drawer",
   ],
 
   MentorForm: [
@@ -189,13 +158,10 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "field.email",
     "field.phone_number",
     "field.school_ids",
-    "field.comments",
   ],
   MentorReport: [
-    "table",
     "tool.quick-filter",
     "tool.column-visibility",
-    "tool.export",
     "column.name",
     "column.email",
     "column.school_ids",
@@ -206,73 +172,31 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "row.edit",
     "row.delete",
     "row.open-calendar",
-    "filter.school",
-    "bulk.delete",
-    "export.csv",
-    "detail.drawer",
   ],
 
-  TaskForm: [
-    "submit",
-    "cancel",
-    "field.title",
-    "field.description",
-    "field.school_id",
-    "field.student_ids",
-    "field.assigned_to",
-    "field.due_date",
-    "field.status",
-  ],
   TaskReport: [
-    "table",
     "tab.assigned",
     "tab.created",
     "action.create-task",
     "tool.quick-filter",
-    "tool.column-visibility",
     "column.title",
-    "column.students",
     "column.school",
-    "column.created_by",
-    "column.assigned_to",
     "column.status",
-    "column.due_date",
-    "row.click-detail",
     "row.edit",
     "row.delete",
     "row.mark-complete",
     "row.reopen",
-    "row.approve",
-    "row.reject",
-    "filter.status",
-    "filter.assignee",
-    "filter.school",
-    "bulk.delete",
-    "bulk.mark-complete",
-    "export.csv",
-    "detail.drawer",
-    "modal.create",
-    "modal.edit",
   ],
 
   SchoolVisitForm: [
     "submit",
     "cancel",
-    "field.school_id",
-    "field.visit_date",
-    "field.point_of_contact",
-    "field.other_poc_name",
-    "field.no_of_ucs_submitted",
-    "field.school_performance",
-    "field.details",
     "field.details.add",
     "field.details.remove",
   ],
   SchoolVisitReport: [
-    "table",
     "tool.quick-filter",
     "tool.column-visibility",
-    "tool.export",
     "column.school",
     "column.visit_date",
     "column.point_of_contact",
@@ -280,30 +204,18 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "row.click-detail",
     "row.edit",
     "row.delete",
-    "filter.school",
-    "filter.date-range",
-    "filter.poc",
-    "export.csv",
-    "detail.drawer",
   ],
 
   ClusterForm: [
     "submit",
     "cancel",
-    "field.cluster_name",
-    "field.hub",
     "field.hub.add",
     "field.hub.remove",
-    "field.hub_school",
-    "field.spoke_schools",
   ],
   ClusterReport: [
-    "list",
-    "card",
     "card.view",
     "card.edit",
     "card.delete",
-    "action.create-cluster",
   ],
 
   TinkeringActivityForm: [
@@ -340,10 +252,8 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "field.resources.remove",
   ],
   TinkeringActivityReport: [
-    "table",
     "tool.quick-filter",
     "tool.column-visibility",
-    "tool.export",
     "column.name",
     "column.introduction",
     "column.subject_name",
@@ -360,12 +270,6 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "row.edit",
     "row.delete",
     "row.assign",
-    "filter.subject",
-    "filter.topic",
-    "filter.subtopic",
-    "bulk.delete",
-    "export.csv",
-    "detail.drawer",
   ],
 
   CompetitionForm: [
@@ -395,10 +299,8 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "field.requirements.remove",
   ],
   CompetitionReport: [
-    "table",
     "tool.quick-filter",
     "tool.column-visibility",
-    "tool.export",
     "column.name",
     "column.description",
     "column.organised_by",
@@ -415,12 +317,6 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "row.edit",
     "row.delete",
     "row.assign",
-    "filter.organised-by",
-    "filter.payment",
-    "filter.date-range",
-    "bulk.delete",
-    "export.csv",
-    "detail.drawer",
   ],
 
   CourseForm: [
@@ -448,10 +344,8 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "field.course_tags.remove",
   ],
   CourseReport: [
-    "table",
     "tool.quick-filter",
     "tool.column-visibility",
-    "tool.export",
     "column.name",
     "column.description",
     "column.organised_by",
@@ -468,12 +362,6 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "row.edit",
     "row.delete",
     "row.assign",
-    "filter.organised-by",
-    "filter.tags",
-    "filter.date-range",
-    "bulk.delete",
-    "export.csv",
-    "detail.drawer",
   ],
 
   Snapshot: [
@@ -486,10 +374,6 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "tab.competition",
     "tab.courses",
     "tab.tasks",
-    "action.add-tinkering",
-    "action.add-competition",
-    "action.add-course",
-    "action.add-task",
     "action.generate-ta",
     "action.tinkering.update-status",
     "action.competition.update-status",
@@ -510,11 +394,222 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "field.status",
     "field.comments",
     "field.attachments",
-    "export.csv",
   ],
 
   Sarthi: [
     "tab.visits",
+  ],
+
+  Chats: [
+    "action.create-room",
+  ],
+  ChatRoom: [
+    "action.cancel-reply",
+    "media.zoom-in",
+    "media.zoom-out",
+    "media.reset-zoom",
+    "media.download",
+    "media.close",
+  ],
+
+  Calendar: [
+    "timeslot.add",
+    "timeslot.delete",
+    "action.save",
+    "action.cancel",
+    "action.replicate",
+  ],
+
+  Notifications: [
+    "list.item.mark-read",
+    "list.item.mark-unread",
+    "list.item.delete",
+    "action.mark-all-read",
+  ],
+
+  AdminSubjects: [
+    "action.create-subject",
+    "action.create-topic",
+    "action.create-subtopic",
+    "row.edit-subject",
+    "row.delete-subject",
+    "row.edit-topic",
+    "row.delete-topic",
+    "row.edit-subtopic",
+    "row.delete-subtopic",
+  ],
+};
+
+// UI permissions that no page checks. They were removed from UI_ELEMENTS and are
+// deleted from the database on seed, so every toggle in the permissions dialog does
+// something. Add a key back to UI_ELEMENTS (and drop it here) once a page checks it.
+const REMOVED_UI_ELEMENTS: Record<string, string[]> = {
+  SchoolForm: [
+    "field.in_charges.add",
+    "field.in_charges.remove",
+    "field.principals.add",
+    "field.principals.remove",
+    "field.correspondents.add",
+    "field.correspondents.remove",
+    "field.social_links.add",
+    "field.social_links.remove",
+    "field.address",
+  ],
+  SchoolReport: [
+    "tool.export",
+    "filter.syllabus",
+    "filter.atl",
+    "filter.paid",
+    "bulk.delete",
+    "export.csv",
+    "export.pdf",
+    "detail.drawer",
+    "table",
+    "column.address",
+    "column.in_charges",
+  ],
+  StudentForm: [
+    "field.guardians.add",
+    "field.guardians.remove",
+    "tab.basic",
+    "tab.guardians",
+    "tab.aspirations",
+  ],
+  StudentReport: [
+    "tool.export",
+    "column.guardians",
+    "row.view-snapshot",
+    "filter.school",
+    "filter.class",
+    "filter.gender",
+    "bulk.delete",
+    "bulk.assign-task",
+    "export.csv",
+    "export.pdf",
+    "detail.drawer",
+    "table",
+    "bulk.assign",
+  ],
+  MentorForm: [
+    "field.comments",
+  ],
+  MentorReport: [
+    "tool.export",
+    "filter.school",
+    "bulk.delete",
+    "export.csv",
+    "detail.drawer",
+    "table",
+  ],
+  TaskForm: [
+    "field.title",
+    "field.student_ids",
+    "field.assigned_to",
+    "field.due_date",
+    "submit",
+    "cancel",
+    "field.description",
+    "field.school_id",
+    "field.status",
+    "field.assignedTo",
+    "field.dueDate",
+    "field.students",
+  ],
+  TaskReport: [
+    "column.students",
+    "column.created_by",
+    "column.assigned_to",
+    "column.due_date",
+    "row.approve",
+    "row.reject",
+    "filter.status",
+    "filter.assignee",
+    "filter.school",
+    "bulk.delete",
+    "bulk.mark-complete",
+    "export.csv",
+    "detail.drawer",
+    "modal.create",
+    "modal.edit",
+    "table",
+    "tool.column-visibility",
+    "row.click-detail",
+  ],
+  SchoolVisitForm: [
+    "field.visit_date",
+    "field.point_of_contact",
+    "field.other_poc_name",
+    "field.no_of_ucs_submitted",
+    "field.school_performance",
+    "field.details",
+    "field.school_id",
+  ],
+  SchoolVisitReport: [
+    "tool.export",
+    "filter.school",
+    "filter.date-range",
+    "filter.poc",
+    "export.csv",
+    "detail.drawer",
+    "table",
+  ],
+  ClusterForm: [
+    "field.cluster_name",
+    "field.hub",
+    "field.hub_school",
+    "field.spoke_schools",
+  ],
+  ClusterReport: [
+    "card",
+    "action.create-cluster",
+    "list",
+  ],
+  TinkeringActivityReport: [
+    "tool.export",
+    "filter.subject",
+    "filter.topic",
+    "filter.subtopic",
+    "bulk.delete",
+    "export.csv",
+    "detail.drawer",
+    "table",
+    "column.subject",
+    "column.topic",
+    "column.subtopic",
+  ],
+  CompetitionReport: [
+    "tool.export",
+    "filter.organised-by",
+    "filter.payment",
+    "filter.date-range",
+    "bulk.delete",
+    "export.csv",
+    "detail.drawer",
+    "table",
+  ],
+  CourseReport: [
+    "tool.export",
+    "filter.organised-by",
+    "filter.tags",
+    "filter.date-range",
+    "bulk.delete",
+    "export.csv",
+    "detail.drawer",
+    "table",
+  ],
+  Snapshot: [
+    "action.add-tinkering",
+    "action.add-competition",
+    "action.add-course",
+    "action.add-task",
+    "export.csv",
+    "tab.tinkering-activities",
+    "tab.competitions",
+    "action.update-status",
+    "row.edit",
+    "row.delete",
+  ],
+  Sarthi: [
     "tab.compliance",
     "tab.hackathons",
     "widget.upcoming-visits",
@@ -522,7 +617,6 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "widget.student-progress",
     "widget.school-stats",
   ],
-
   Dashboard: [
     "widget.upcoming-visits",
     "widget.recent-tasks",
@@ -531,11 +625,9 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "widget.notifications",
     "widget.chats",
   ],
-
   Chats: [
     "list.rooms",
     "list.room-item",
-    "action.create-room",
     "action.search-rooms",
     "modal.create-room",
     "modal.create-room.field.name",
@@ -558,15 +650,9 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "editor.toolbar.align",
     "editor.resize",
     "action.reply",
-    "action.cancel-reply",
     "action.delete-message",
     "action.edit-message",
     "action.copy-message",
-    "media.zoom-in",
-    "media.zoom-out",
-    "media.reset-zoom",
-    "media.download",
-    "media.close",
     "header.room-name",
     "header.members-button",
     "modal.manage-members",
@@ -575,7 +661,6 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "modal.manage-members.promote",
     "modal.manage-members.demote",
   ],
-
   Calendar: [
     "view.day",
     "view.week",
@@ -583,15 +668,10 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "date-picker",
     "schedule.create",
     "schedule.delete",
-    "timeslot.add",
     "timeslot.edit",
-    "timeslot.delete",
     "timeslot.field.start_time",
     "timeslot.field.end_time",
     "timeslot.field.max_slots",
-    "action.save",
-    "action.cancel",
-    "action.replicate",
     "modal.replication",
     "modal.replication.select-dates",
     "modal.replication.submit",
@@ -600,24 +680,15 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "booking.cancel",
     "booking.confirm",
   ],
-
   Notifications: [
-    "list",
     "list.item",
-    "list.item.mark-read",
-    "list.item.mark-unread",
-    "list.item.delete",
     "filter.category",
     "filter.read-status",
-    "action.mark-all-read",
     "action.clear-all",
+    "list",
   ],
-
   AdminUsers: [
-    "table",
     "action.create-user",
-    "row.edit",
-    "row.delete",
     "row.assign-role",
     "row.remove-role",
     "row.set-priority",
@@ -625,37 +696,26 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "filter.role",
     "filter.school",
     "export.csv",
-  ],
-
-  AdminRoles: [
     "table",
-    "action.create-role",
     "row.edit",
     "row.delete",
+  ],
+  AdminRoles: [
+    "action.create-role",
     "row.manage-permissions",
     "modal.permissions.add",
     "modal.permissions.remove",
-  ],
-
-  AdminPermissions: [
     "table",
-    "action.create-permission",
     "row.edit",
     "row.delete",
+  ],
+  AdminPermissions: [
+    "action.create-permission",
     "filter.subject",
     "filter.action",
-  ],
-
-  AdminSubjects: [
-    "action.create-subject",
-    "action.create-topic",
-    "action.create-subtopic",
-    "row.edit-subject",
-    "row.delete-subject",
-    "row.edit-topic",
-    "row.delete-topic",
-    "row.edit-subtopic",
-    "row.delete-subtopic",
+    "table",
+    "row.edit",
+    "row.delete",
   ],
 };
 
@@ -832,15 +892,14 @@ async function main() {
   ]);
   await grantUI(principal.id, "StudentReport", "*");
   await grantUI(principal.id, "SchoolReport", "*");
-  await grantUI(principal.id, "MentorReport", ["table", "column.name", "column.email", "column.school_ids", "row.click-detail", "tool.quick-filter"]);
+  await grantUI(principal.id, "MentorReport", ["column.name", "column.email", "column.school_ids", "row.click-detail", "tool.quick-filter"]);
   await grantUI(principal.id, "TaskReport", "*");
-  await grantUI(principal.id, "TaskForm", "*");
   await grantUI(principal.id, "Snapshot", "*");
   await grantUI(principal.id, "Notifications", "*");
   await grantUI(principal.id, "Calendar", "*");
   await grantUI(principal.id, "Chats", "*");
   await grantUI(principal.id, "ChatRoom", "*");
-  await grantUI(principal.id, "Sarthi", ["tab.visits", "widget.upcoming-visits", "widget.recent-tasks"]);
+  await grantUI(principal.id, "Sarthi", ["tab.visits"]);
 
   await grant(incharge.id, principalReadSchool.id);
   await grant(incharge.id, principalManageStudents.id);
@@ -867,7 +926,6 @@ async function main() {
   await grantUI(incharge.id, "StudentReport", "*");
   await grantUI(incharge.id, "SchoolVisitForm", "*");
   await grantUI(incharge.id, "TaskReport", "*");
-  await grantUI(incharge.id, "TaskForm", "*");
   await grantUI(incharge.id, "Snapshot", "*");
   await grantUI(incharge.id, "Notifications", "*");
   await grantUI(incharge.id, "Calendar", "*");
@@ -923,7 +981,6 @@ async function main() {
     "action.logout",
   ]);
   await grantUI(mentor.id, "StudentReport", [
-    "table",
     "tool.quick-filter",
     "tool.column-visibility",
     "column.first_name",
@@ -934,14 +991,9 @@ async function main() {
     "column.section",
     "column.aspiration",
     "row.click-detail",
-    "row.view-snapshot",
     "row.open-calendar",
-    "filter.school",
-    "filter.class",
-    "detail.drawer",
   ]);
   await grantUI(mentor.id, "TaskReport", "*");
-  await grantUI(mentor.id, "TaskForm", "*");
   await grantUI(mentor.id, "TinkeringActivityReport", "*");
   await grantUI(mentor.id, "CompetitionReport", "*");
   await grantUI(mentor.id, "CourseReport", "*");
@@ -987,29 +1039,14 @@ async function main() {
     "modal.status",
   ]);
   await grantUI(student.id, "TaskReport", [
-    "table",
     "tab.assigned",
     "tool.quick-filter",
     "column.title",
     "column.school",
-    "column.created_by",
     "column.status",
-    "column.due_date",
-    "row.click-detail",
     "row.mark-complete",
-    "filter.status",
-    "detail.drawer",
   ]);
   await grantUI(student.id, "Notifications", "*");
-  await grantUI(student.id, "Calendar", [
-    "view.day",
-    "view.week",
-    "view.month",
-    "date-picker",
-    "booking.list",
-    "booking.detail",
-    "booking.cancel",
-  ]);
   await grantUI(student.id, "Chats", "*");
   await grantUI(student.id, "ChatRoom", "*");
 
@@ -1019,12 +1056,9 @@ async function main() {
     await revoke(role.id, "Snapshot", "action.generate-ta");
   }
 
-  // Clean up obsolete generic Snapshot keys that were replaced by type-specific ones.
-  const obsoleteSnapshotKeys = ["action.update-status", "row.edit", "row.delete"];
-  for (const role of [principal, incharge, correspondent, mentor, student]) {
-    for (const key of obsoleteSnapshotKeys) {
-      await revoke(role.id, "Snapshot", key);
-    }
+  // Deleting a permission also deletes its role and user grants.
+  for (const [subject, keys] of Object.entries(REMOVED_UI_ELEMENTS)) {
+    await prisma.permission.deleteMany({ where: { action: "view", subject, field: { in: keys } } });
   }
 
   const totalPerms = await prisma.permission.count();

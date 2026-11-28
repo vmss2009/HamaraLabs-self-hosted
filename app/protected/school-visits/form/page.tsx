@@ -162,7 +162,7 @@ export default function SchoolVisitForm() {
         throw new Error(errorData.message || "Failed to submit the form");
       }
 
-      router.push("/protected/school-visits/report");
+      router.push("/protected/sarthi");
     } catch (error) {
       if (error instanceof Error) {
         setError(error.message);
@@ -390,6 +390,17 @@ export default function SchoolVisitForm() {
           </FormSection>
 
           <div className="flex justify-end space-x-4">
+            <Element subject="SchoolVisitForm" elementKey="cancel">
+              <Button
+                type="button"
+                className="px-8 py-3 font-semibold rounded-full shadow-lg hover:from-purple-600 hover:to-indigo-700 transition"
+                onClick={() => router.push("/protected/sarthi")}
+                variant="outline"
+                size="lg"
+              >
+                Cancel
+              </Button>
+            </Element>
             <Element subject="SchoolVisitForm" elementKey="submit">
               <Button
                 type="submit"

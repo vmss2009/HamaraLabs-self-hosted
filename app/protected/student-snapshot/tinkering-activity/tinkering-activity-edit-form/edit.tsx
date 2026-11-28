@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { SelectedAttachmentPreview } from "@/components/chat/AttachmentPreview";
 import { EditActivityDialogProps } from "@/lib/db/tinkering-activity/type";
 import MultiForm from "@/components/form/Multiform";
+import { useAppAbility } from "@/components/authz";
 
 export const EditActivityDialog: React.FC<EditActivityDialogProps> = ({
   open,
@@ -30,6 +31,8 @@ export const EditActivityDialog: React.FC<EditActivityDialogProps> = ({
   activityId,
   initialAttachmentMetas,
 }) => {
+  const ability = useAppAbility();
+  const can = (key: string) => ability.can("view", "Snapshot", key);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -297,6 +300,7 @@ export const EditActivityDialog: React.FC<EditActivityDialogProps> = ({
         </div>
 
         {/* Comments (Customised TA only) */}
+        {can("field.comments") && (
         <div className="bg-gray-50 p-4 rounded-lg">
           <div className="text-lg font-semibold text-gray-900 mb-2">Comments</div>
           <input
@@ -306,10 +310,13 @@ export const EditActivityDialog: React.FC<EditActivityDialogProps> = ({
             className="flex w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent shadow-sm"
           />
         </div>
+        )}
 
         {/* Attachments (Customised TA) */}
+        {can("field.attachments") && (
         <div className="bg-gray-50 p-4 rounded-lg">
           <div className="text-lg font-semibold text-gray-900 mb-2">Attachments</div>
+          {can("action.attach-file") && (
           <div className="flex items-center gap-3 mb-3">
             <input
               ref={fileInputRef}
@@ -329,6 +336,7 @@ export const EditActivityDialog: React.FC<EditActivityDialogProps> = ({
               Select files
             </button>
           </div>
+          )}
 
           {/* Existing attachments */}
           <div className="flex flex-wrap gap-2">
@@ -344,6 +352,7 @@ export const EditActivityDialog: React.FC<EditActivityDialogProps> = ({
                     className="inline-flex items-center gap-2 max-w-full px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-sm hover:bg-blue-200"
                   >
                     <span className="truncate" title={filename}>{filename}</span>
+                    {can("action.detach-file") && (
                     <button
                       type="button"
                       onClick={(e) => {
@@ -356,6 +365,7 @@ export const EditActivityDialog: React.FC<EditActivityDialogProps> = ({
                     >
                       ×
                     </button>
+                    )}
                   </a>
                 );
               })
@@ -378,6 +388,7 @@ export const EditActivityDialog: React.FC<EditActivityDialogProps> = ({
             )}
           </div>
         </div>
+        )}
 
       </div>
     </Modal>

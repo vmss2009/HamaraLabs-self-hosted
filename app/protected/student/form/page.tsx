@@ -203,7 +203,18 @@ export default function StudentForm() {
           </FormSection>
           </Element>
 
-          <div className="flex justify-end mt-6">
+          <div className="flex justify-end space-x-4 mt-6">
+            <Element subject="StudentForm" elementKey="cancel">
+              <Button
+                type="button"
+                className="px-8 py-3 font-semibold rounded-full shadow-lg hover:from-purple-600 hover:to-indigo-700 transition"
+                onClick={() => router.push("/protected/student/report")}
+                variant="outline"
+                size="lg"
+              >
+                Cancel
+              </Button>
+            </Element>
             <Element subject="StudentForm" elementKey="submit">
               <Button
                 type="submit"

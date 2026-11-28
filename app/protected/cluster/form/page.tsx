@@ -241,6 +241,17 @@ export default function ClusterForm() {
           </FormSection>
 
           <div className="flex justify-end space-x-4">
+            <Element subject="ClusterForm" elementKey="cancel">
+              <Button
+                type="button"
+                className="px-8 py-3 font-semibold rounded-full shadow-lg hover:from-purple-600 hover:to-indigo-700 transition"
+                onClick={() => router.push("/protected/cluster/report")}
+                variant="outline"
+                size="lg"
+              >
+                Cancel
+              </Button>
+            </Element>
             <Element subject="ClusterForm" elementKey="submit">
               <Button
                 type="submit"

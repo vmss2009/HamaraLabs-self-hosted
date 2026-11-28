@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import Modal from "@/components/form/Modal";
 import { Button } from "@/components/ui/Button";
 import { SelectedAttachmentPreview } from "@/components/chat/AttachmentPreview";
+import { useAppAbility } from "@/components/authz";
 
 type AttachmentSource = 'column' | 'snapshot' | 'new-snapshot';
 interface AttachmentItem { url: string; source: AttachmentSource; }
@@ -32,6 +33,8 @@ export const EditCourseDialog: React.FC<EditCourseDialogProps> = ({
   initialAttachmentMetas,
   courseId,
 }) => {
+  const ability = useAppAbility();
+  const can = (key: string) => ability.can("view", "Snapshot", key);
   const [comments, setComments] = useState<string>(initialComments || "");
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
@@ -128,6 +131,7 @@ export const EditCourseDialog: React.FC<EditCourseDialogProps> = ({
     >
       <div className="space-y-6">
         {/* Comments */}
+        {can("field.comments") && (
         <div className="bg-gray-50 p-4 rounded-lg">
           <div className="text-lg font-semibold text-gray-900 mb-2">Comments</div>
           <input
@@ -137,8 +141,10 @@ export const EditCourseDialog: React.FC<EditCourseDialogProps> = ({
             className="flex w-full rounded-md border border-gray-300 bg-white px-4 py-2 text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-transparent shadow-sm"
           />
         </div>
+        )}
 
         {/* Attachments */}
+        {can("field.attachments") && (
         <div className="bg-gray-50 p-4 rounded-lg">
           <div className="text-lg font-semibold text-gray-900 mb-2">Attachments</div>
 
@@ -154,6 +160,7 @@ export const EditCourseDialog: React.FC<EditCourseDialogProps> = ({
                   className="inline-flex items-center gap-2 max-w-full px-3 py-1 rounded-full bg-blue-100 text-blue-800 text-sm hover:bg-blue-200"
                 >
                   <span className="truncate" title={displayName(item.url)}>{displayName(item.url)}</span>
+                  {can("action.detach-file") && (
                   <button
                     type="button"
                     onClick={(e) => {
@@ -166,6 +173,7 @@ export const EditCourseDialog: React.FC<EditCourseDialogProps> = ({
                   >
                     ×
                   </button>
+                  )}
                 </a>
               ))
             ) : (
@@ -173,6 +181,7 @@ export const EditCourseDialog: React.FC<EditCourseDialogProps> = ({
             )}
           </div>
 
+          {can("action.attach-file") && (
           <div className="flex items-center gap-3 mb-3">
             <input
               ref={fileInputRef}
@@ -192,6 +201,7 @@ export const EditCourseDialog: React.FC<EditCourseDialogProps> = ({
               Select files
             </button>
           </div>
+          )}
 
           {/* Pending files (to be uploaded on Save) */}
           <div className="mt-3 space-y-2">
@@ -207,6 +217,7 @@ export const EditCourseDialog: React.FC<EditCourseDialogProps> = ({
             )}
           </div>
         </div>
+        )}
       </div>
     </Modal>
   );

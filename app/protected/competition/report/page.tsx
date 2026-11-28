@@ -15,11 +15,11 @@ import { Slider } from "@mui/material";
 import { useRouter } from "next/navigation";
 import Alert from "@/components/ui/Alert";
 import { EditIcon, DeleteIcon } from "@/components/form/Icons";
-import DetailViewer from "@/components/form/DetailViewer";
+import DetailViewer, { type ColumnType } from "@/components/form/DetailViewer";
 import AssignDialog from "@/components/form/DialogBox";
 import ReportShell from "@/components/form/ReportShell";
 import { Competition } from "@/lib/db/competition/type";
-import { Element, useAppAbility, useGridColumns } from "@/components/authz";
+import { Element, filterDetailColumns, useAppAbility, useGridColumns } from "@/components/authz";
 
 export default function CompetitionReport() {
   const router = useRouter();
@@ -81,6 +81,7 @@ export default function CompetitionReport() {
 
   const handleRowClick = (params: GridRowParams<Competition>) => {
     if (!params || !params.row) return;
+    if (!ability.can("view", "CompetitionReport", "row.click-detail")) return;
     setSelectedRow(params.row);
     setDrawerOpen(true);
   };
@@ -278,7 +279,7 @@ export default function CompetitionReport() {
               ) + 1,
           } : null}
           formtype="Competition"
-          columns={[
+          columns={filterDetailColumns<ColumnType>(ability, "CompetitionReport", [
             { label: "S.No", field: "index" },
             { label: "Name", field: "name" },
             { label: "Description", field: "description" },
@@ -308,7 +309,7 @@ export default function CompetitionReport() {
             { label: "Requirements", field: "requirements" },
             { label: "Payment", field: "payment" },
             { label: "Fee", field: "fee" },
-          ]}
+          ])}
         />
         
         <AssignDialog

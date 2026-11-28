@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import FormSection from "@/components/form/FormSection";
 import { Input } from "@/components/form/Input";
 import SearchableSelect from "@/components/form/SearchableSelect";
-
+import { Element } from "@/components/authz";
 
 type School = {
   id: number;
@@ -257,6 +257,17 @@ export default function EditClusterForm({
           </FormSection>
 
           <div className="flex justify-end space-x-4">
+            <Element subject="ClusterForm" elementKey="cancel">
+              <Button
+                type="button"
+                className="px-8 py-3 font-semibold rounded-full shadow-lg hover:from-purple-600 hover:to-indigo-700 transition"
+                onClick={() => router.push("/protected/cluster/report")}
+                variant="outline"
+                size="lg"
+              >
+                Cancel
+              </Button>
+            </Element>
             <Button
               type="submit"
               isLoading={isLoading}

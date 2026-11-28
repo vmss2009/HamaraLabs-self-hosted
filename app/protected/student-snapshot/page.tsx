@@ -13,7 +13,7 @@ import Modal from "@/components/form/Modal";
 import { Button as UIButton } from "@/components/ui/Button";
 import Alert from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import DetailViewer from "@/components/form/DetailViewer";
+import DetailViewer, { type ColumnType } from "@/components/form/DetailViewer";
 import SearchableSelect from "@/components/form/SearchableSelect";
 import { Input } from "@/components/form/Input";
 import { EditActivityDialog } from "./tinkering-activity/tinkering-activity-edit-form/edit";
@@ -97,6 +97,7 @@ function StudentSnapshot() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const ability = useAppAbility();
+  const can = (key: string) => ability.can("view", "Snapshot", key);
 
   // Prevent state updates before mount or after unmount
   const isMounted = useRef(false);
@@ -1103,40 +1104,56 @@ Do not put large sentences or paragraphs. For example - goals, materials, instru
     [fetchTasks]
   );
 
+  // The status button opens the status dialog, and each Edit button opens an edit
+  // dialog, so a button only shows when the dialog it opens is allowed too.
+  const canOpenStatus = can("modal.status") && can("field.status");
   const tinkeringColPerms = {
-    canUpdateStatus: ability.can("view", "Snapshot", "action.tinkering.update-status"),
-    canEdit: ability.can("view", "Snapshot", "row.tinkering.edit"),
-    canDelete: ability.can("view", "Snapshot", "row.tinkering.delete"),
+    canUpdateStatus: can("action.tinkering.update-status") && canOpenStatus,
+    canEdit: can("row.tinkering.edit") && can("modal.edit-tinkering"),
+    canDelete: can("row.tinkering.delete"),
   };
   const competitionColPerms = {
-    canUpdateStatus: ability.can("view", "Snapshot", "action.competition.update-status"),
-    canEdit: ability.can("view", "Snapshot", "row.competition.edit"),
-    canDelete: ability.can("view", "Snapshot", "row.competition.delete"),
+    canUpdateStatus: can("action.competition.update-status") && canOpenStatus,
+    canEdit: can("row.competition.edit") && can("modal.edit-competition"),
+    canDelete: can("row.competition.delete"),
   };
   const courseColPerms = {
-    canUpdateStatus: ability.can("view", "Snapshot", "action.course.update-status"),
-    canEdit: ability.can("view", "Snapshot", "row.course.edit"),
-    canDelete: ability.can("view", "Snapshot", "row.course.delete"),
+    canUpdateStatus: can("action.course.update-status") && canOpenStatus,
+    canEdit: can("row.course.edit") && can("modal.edit-course"),
+    canDelete: can("row.course.delete"),
   };
 
-  const tinkeringActivityColumns = (getTinkeringActivityColumns as any)(
+  // field.status / field.comments / field.attachments hide that value everywhere on the
+  // snapshot: the grid column, the detail drawer and the edit dialogs.
+  const hiddenFields = new Set<string>([
+    ...(can("field.status") ? [] : ["status"]),
+    ...(can("field.comments") ? [] : ["comments"]),
+    ...(can("field.attachments") ? [] : ["attachment_links"]),
+  ]);
+  const withVisibleFields = <T extends object>(cols: T[]): T[] =>
+    cols.filter((col) => {
+      const field = (col as { field?: unknown }).field;
+      return typeof field !== "string" || !hiddenFields.has(field);
+    });
+
+  const tinkeringActivityColumns = withVisibleFields((getTinkeringActivityColumns as any)(
     handleModifyactivity as any,
     handleEditTinkeringActivity as any,
     handleDeleteTinkeringActivity as any,
     tinkeringColPerms
-  ) as any;
-  const competitionColumns = (getCompetitionColumns as any)(
+  )) as any;
+  const competitionColumns = withVisibleFields((getCompetitionColumns as any)(
     handleModifyCompetition as any,
     handleEditCompetition as any,
     handleDeleteCompetition as any,
     competitionColPerms
-  ) as any;
-  const courseColumns = (getCourseColumns as any)(
+  )) as any;
+  const courseColumns = withVisibleFields((getCourseColumns as any)(
     handleModifyCourse as any,
     handleEditCourse as any,
     handleDeleteCourse as any,
     courseColPerms
-  ) as any;
+  )) as any;
   const taskColumns = useMemo(
     () => getTaskColumns(handleTaskStatusChange, formatTaskDueDate),
     [handleTaskStatusChange, formatTaskDueDate]
@@ -1146,6 +1163,7 @@ Do not put large sentences or paragraphs. For example - goals, materials, instru
     if (activeTab === "tasks") {
       return;
     }
+    if (!can("row.view")) return;
     setSelectedRow(params.row);
     setDrawerOpen(true);
   };
@@ -1298,6 +1316,7 @@ Do not put large sentences or paragraphs. For example - goals, materials, instru
           {/* Cluster and Hub Dropdowns (Visible in Cluster View) */}
           {currentView === "cluster" && (
             <>
+              <Element subject="Snapshot" elementKey="selector.cluster">
               <div>
                 <label className="block text-sm font-medium text-white mb-1">
                   Cluster:
@@ -1325,7 +1344,9 @@ Do not put large sentences or paragraphs. For example - goals, materials, instru
                   ))}
                 </select>
               </div>
+              </Element>
 
+              <Element subject="Snapshot" elementKey="selector.hub">
               <div>
                 <label className="block text-sm font-medium text-white mb-1">
                   Hub:
@@ -1354,9 +1375,11 @@ Do not put large sentences or paragraphs. For example - goals, materials, instru
                   ))}
                 </select>
               </div>
+              </Element>
             </>
           )}
 
+          <Element subject="Snapshot" elementKey="selector.school">
           <div>
             <label className="block text-sm font-medium text-white mb-1">
               School:
@@ -1384,7 +1407,9 @@ Do not put large sentences or paragraphs. For example - goals, materials, instru
               ))}
             </select>
           </div>
+          </Element>
 
+          <Element subject="Snapshot" elementKey="selector.student">
           <div>
             <label className="block text-sm font-medium text-white mb-1">
               Student:
@@ -1413,6 +1438,7 @@ Do not put large sentences or paragraphs. For example - goals, materials, instru
               ))}
             </select>
           </div>
+          </Element>
         </div>
 
   <div className="mb-6 w-[calc(100vw-6rem)] mx-auto">
@@ -1698,7 +1724,7 @@ Do not put large sentences or paragraphs. For example - goals, materials, instru
 
         {/* Edit dialogs for Competition and Course */}
         <EditCompetitionDialog
-          open={compEditDialogOpen}
+          open={compEditDialogOpen && can("modal.edit-competition")}
             onClose={() => setCompEditDialogOpen(false)}
             initialComments={initialSimpleComments}
             initialAttachments={Array.isArray((selectedActivity as any)?.attachments) ? ((selectedActivity as any).attachments as string[]) : []}
@@ -1743,7 +1769,7 @@ Do not put large sentences or paragraphs. For example - goals, materials, instru
           />
 
         <EditCourseDialog
-            open={courseEditDialogOpen}
+            open={courseEditDialogOpen && can("modal.edit-course")}
             onClose={() => setCourseEditDialogOpen(false)}
             initialComments={initialSimpleComments}
             initialAttachments={Array.isArray((selectedActivity as any)?.attachments) ? ((selectedActivity as any).attachments as string[]) : []}
@@ -1802,7 +1828,7 @@ Do not put large sentences or paragraphs. For example - goals, materials, instru
                 : [],
             }}
             formtype="Tinkering-Activity"
-            columns={[
+            columns={withVisibleFields<ColumnType>([
               { label: "S.No", field: "index" },
               { label: "Activity Name", field: "name" },
               {
@@ -1851,7 +1877,7 @@ Do not put large sentences or paragraphs. For example - goals, materials, instru
               },
               { label: "Comments", field: "comments" },
               { label: "Files", type: "links", field: "attachment_links" },
-            ]}
+            ])}
           />
         ) : activeTab === "competition" ? (
           <DetailViewer
@@ -1868,7 +1894,7 @@ Do not put large sentences or paragraphs. For example - goals, materials, instru
                 : [],
             }}
             formtype="Competition"
-            columns={[
+            columns={withVisibleFields<ColumnType>([
               { label: "S.No", field: "index" },
               { label: "Competition Name", field: "competition.name" },
               { label: "Description", field: "competition.description" },
@@ -1916,7 +1942,7 @@ Do not put large sentences or paragraphs. For example - goals, materials, instru
               },
               { label: "Comments", field: "comments" },
               { label: "Files", type: "links", field: "attachment_links" },
-]}
+            ])}
           />
         ) : activeTab === "courses" ? (
           <DetailViewer
@@ -1932,7 +1958,7 @@ Do not put large sentences or paragraphs. For example - goals, materials, instru
                 : [],
             }}
             formtype="Course"
-            columns={[
+            columns={withVisibleFields<ColumnType>([
               { label: "S.No", field: "index" },
               { label: "Course Name", field: "course.name" },
               { label: "Organised By", field: "course.organised_by" },
@@ -1975,12 +2001,12 @@ Do not put large sentences or paragraphs. For example - goals, materials, instru
               },
               { label: "Comments", field: "comments" },
               { label: "Files", type: "links", field: "attachment_links" },
-            ]}
+            ])}
           />
         ) : null}
 
           <Modal
-            open={statusDialogOpen}
+            open={statusDialogOpen && canOpenStatus}
             onClose={() => setStatusDialogOpen(false)}
             title="Modify Status"
             disableBackdropClose
@@ -2023,7 +2049,7 @@ Do not put large sentences or paragraphs. For example - goals, materials, instru
           </Modal>
 
         <EditActivityDialog
-          open={editDialogOpen}
+          open={editDialogOpen && can("modal.edit-tinkering")}
           onClose={() => setEditDialogOpen(false)}
           onSubmit={handleEditSubmit}
           editFormData={editFormData}
