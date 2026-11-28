@@ -2,53 +2,72 @@ import { prisma } from "@/lib/db/prisma";
 import { Prisma } from "@prisma/client";
 type ExternalNotifyPayload = Pick<NotificationCreateInput, "userId" | "title" | "description">;
 
-async function sendExternalNotificationAlerts(notifications: ExternalNotifyPayload[]) {
-    const token = process.env.NOTIFY_TOKEN;
-    if (!token || !notifications.length) return;
+const NOTIFY_TIMEOUT_MS = 5000;
+let warnedNotifyConfigMissing = false;
 
-  if (typeof fetch !== "function") {
-    console.error("Global fetch API is not available in this runtime; skipping external notification alerts.");
+// Header values must be printable ASCII, so fetch throws on titles such as a Hindi
+// chat room name. Those are sent RFC 2047 encoded, which ntfy decodes.
+function headerSafe(value: string) {
+  return /^[\x20-\x7E]*$/.test(value) ? value : `=?UTF-8?B?${Buffer.from(value, "utf8").toString("base64")}?=`;
+}
+
+// Push alerts are best effort: every failure is logged, and none reaches the caller.
+async function sendExternalNotificationAlerts(notifications: ExternalNotifyPayload[]) {
+  if (!notifications.length) return;
+
+  const token = process.env.NOTIFY_TOKEN;
+  const baseUrl = process.env.NOTIFY_BASE_URL?.replace(/\/+$/, "");
+  if (!token || !baseUrl) {
+    if (!warnedNotifyConfigMissing) {
+      warnedNotifyConfigMissing = true;
+      console.warn("Push alerts are off: set NOTIFY_TOKEN and NOTIFY_BASE_URL to send them.");
+    }
     return;
   }
 
-    const buildMessageBody = (notification: ExternalNotifyPayload) => {
-        if (notification.description) {
-            return notification.description.replace(/<[^>]*>/g, "").trim() || notification.title;
-        }
-        return notification.title;
-    };
-    
-  // Fetch user priorities for all users in this batch
-  const userIds = Array.from(new Set(notifications.map(n => n.userId)));
-  const users = await prisma.user.findMany({
-    where: { id: { in: userIds } },
-    select: { id: true, priority: true }
-  });
-  
-  const userPriorityMap = new Map(users.map(u => [u.id, u.priority ?? 3]));
-    
-  await Promise.allSettled(
-    notifications.map(async (notification) => {
-        const message = buildMessageBody(notification) ?? "";
-        const url = `${process.env.NOTIFY_BASE_URL}/alerts-${notification.userId}`;
-        const priority = userPriorityMap.get(notification.userId) ?? 3;
+  const buildMessageBody = (notification: ExternalNotifyPayload) => {
+    if (notification.description) {
+      return notification.description.replace(/<[^>]*>/g, "").trim() || notification.title;
+    }
+    return notification.title;
+  };
+
+  try {
+    const userIds = Array.from(new Set(notifications.map((n) => n.userId)));
+    const users = await prisma.user.findMany({
+      where: { id: { in: userIds } },
+      select: { id: true, priority: true },
+    });
+    const userPriorityMap = new Map(users.map((u) => [u.id, u.priority ?? 3]));
+
+    await Promise.all(
+      notifications.map(async (notification) => {
+        const url = `${baseUrl}/alerts-${notification.userId}`;
         try {
-        fetch(url, {
-          method: "POST",
-          headers: {
-            Authorization: `Basic ${token}`,
-            Title: notification.title,
-            Priority: String(priority),
-            Sound: "siren",
-            "Content-Type": "text/plain",
-          },
-          body: message,
-        });
-      } catch (error) {
-        console.error("Failed to send notify alert", { url, error });
-      }
-    }),
-  );
+          const res = await fetch(url, {
+            method: "POST",
+            headers: {
+              Authorization: `Basic ${token}`,
+              Title: headerSafe(notification.title),
+              Priority: String(userPriorityMap.get(notification.userId) ?? 3),
+              Sound: "siren",
+              "Content-Type": "text/plain",
+            },
+            body: buildMessageBody(notification),
+            signal: AbortSignal.timeout(NOTIFY_TIMEOUT_MS),
+          });
+          if (!res.ok) {
+            const detail = (await res.text().catch(() => "")).slice(0, 200);
+            console.error("Push alert rejected", { url, status: res.status, detail });
+          }
+        } catch (error) {
+          console.error("Push alert failed", { url, error });
+        }
+      }),
+    );
+  } catch (error) {
+    console.error("Push alerts failed", error);
+  }
 }
 
 export type NotificationCreateInput = {

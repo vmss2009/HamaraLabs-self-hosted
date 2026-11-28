@@ -134,15 +134,6 @@ export async function POST(req: Request) {
         // Don't fail the booking if notification fails
       }
 
-      try {
-        const callOnBook = (user.user_meta_data as Record<string, unknown>)?.callOnBook === true;
-        if (callOnBook) {
-          await fetch("https://us-central1-hamaralabs-prod.cloudfunctions.net/phoneCall/call").catch(() => {});
-        }
-      } catch (extErr) {
-        console.error("callOnBook external trigger failed", extErr);
-      }
-
       return NextResponse.json({ booking }, { status: 201 });
     } catch (err) {
       console.error("Booking error:", err);
