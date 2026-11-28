@@ -5,7 +5,7 @@ import { format, startOfWeek, isBefore, startOfDay, isSameDay, addMonths, subMon
 import { useNotifications } from "@/components/ui/notifications";
 import { useSession } from "next-auth/react";
 import Navigation from "@/components/calendar/Navigation";
-import { Element } from "@/components/authz";
+import { Element, useAppAbility } from "@/components/authz";
 
 function formatTimeTo12Hour(time24: string): string {
   const [hours, minutes] = time24.split(':').map(Number);
@@ -151,6 +151,10 @@ interface Booking {
 }
 
 export default function Calendar() {
+  // Editing your availability needs "update Schedule"; removing a booking needs "delete Booking".
+  const calendarAbility = useAppAbility();
+  const canEditSchedule = calendarAbility.can("update", "Schedule");
+  const canDeleteBookings = calendarAbility.can("delete", "Booking");
   const { data: session } = useSession();
   const userId = session?.user?.id;
   const { notify } = useNotifications();
@@ -423,7 +427,7 @@ export default function Calendar() {
                       <div className="text-sm mt-1">{b.guestName} • <a className="underline" href={`mailto:${b.guestEmail}`}>{b.guestEmail}</a></div>
                       {b.notes ? <div className="text-sm mt-1">“{b.notes}”</div> : null}
                       <div className="mt-2 flex justify-end opacity-80 group-hover:opacity-100 transition-opacity">
-                        <button onClick={() => deleteBooking(b.id)} className="text-xs px-2 py-1 rounded-md border" style={{ borderColor: "color-mix(in srgb, var(--foreground) 25%, transparent)" }}>Delete</button>
+                        {canDeleteBookings && <button onClick={() => deleteBooking(b.id)} className="text-xs px-2 py-1 rounded-md border" style={{ borderColor: "color-mix(in srgb, var(--foreground) 25%, transparent)" }}>Delete</button>}
                       </div>
                     </div>
                   ))}
@@ -449,7 +453,7 @@ export default function Calendar() {
                 </div>
 
                 <div className="flex justify-end gap-2">
-                  <button onClick={() => setIsEditing(true)} className="px-4 py-2 rounded-md" style={{ background: "var(--foreground)", color: "var(--background)" }}>Edit Schedule</button>
+                  {canEditSchedule && <button onClick={() => setIsEditing(true)} className="px-4 py-2 rounded-md" style={{ background: "var(--foreground)", color: "var(--background)" }}>Edit Schedule</button>}
                 </div>
               </div>
             ) : (

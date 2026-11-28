@@ -125,14 +125,21 @@ export default function TinkeringActivityReport() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to delete tinkering activity");
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          response.status === 403
+            ? "You don't have permission to delete tinkering activities"
+            : errorData.message || "Failed to delete tinkering activity",
+        );
       }
 
+      setError(null);
       setSuccess("Tinkering-activity Record deleted sucessfully");
       setTimeout(() => setSuccess(null), 3000);
       fetchActivities();
     } catch (error) {
       console.error("Error deleting tinkering activity:", error);
+      setError(error instanceof Error ? error.message : "Failed to delete tinkering activity");
     }
   };
 

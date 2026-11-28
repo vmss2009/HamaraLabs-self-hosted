@@ -1,3 +1,4 @@
+import { requireApiAccess } from "@/lib/authz/guard";
 import { auth } from "@/lib/auth/auth";
 import { failure, success } from "@/lib/api/http";
 import { createTask, getTasks } from "@/lib/db/task/crud";
@@ -14,6 +15,8 @@ function coerceStatus(value: unknown): TaskStatus | undefined {
 }
 
 export async function GET(request: Request) {
+  const denied = await requireApiAccess(request, { action: "view", subject: "Task" });
+  if (denied) return denied;
   const session = await auth();
   const userId = session?.user?.id;
 
@@ -73,6 +76,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireApiAccess(request, { action: "create", subject: "Task" });
+  if (denied) return denied;
   const session = await auth();
   const userId = session?.user?.id;
 

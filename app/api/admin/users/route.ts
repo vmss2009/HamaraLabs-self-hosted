@@ -1,10 +1,10 @@
 import { failure, success } from "@/lib/api/http";
 import { createUser } from "@/lib/db/auth/user";
 import { prisma } from "@/lib/db/prisma";
-import { requireAdmin } from "../_auth";
+import { requireAccess } from "../_auth";
 
 export async function GET() {
-  if (!await requireAdmin()) return failure("Forbidden", 403);
+  if (!await requireAccess({ action: "view", subject: "User" })) return failure("Forbidden", 403);
 
   const users = await prisma.user.findMany({
     orderBy: { created_at: "desc" },
@@ -23,7 +23,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  if (!await requireAdmin()) return failure("Forbidden", 403);
+  if (!await requireAccess({ action: "create", subject: "User" })) return failure("Forbidden", 403);
 
   const body = await request.json();
   const { email, first_name, last_name } = body;

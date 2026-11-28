@@ -1,3 +1,4 @@
+import { requireApiAccess, updateFieldSpecs } from "@/lib/authz/guard";
 import { NextResponse } from 'next/server';
 import s3 from '@/lib/storage/storage';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
@@ -7,6 +8,8 @@ import { randomUUID } from 'crypto';
 export const runtime = 'nodejs';
 
 export async function POST(req: Request) {
+  const denied = await requireApiAccess(req, updateFieldSpecs("CustomisedTinkeringActivity", ["attachments"]));
+  if (denied) return denied;
   const session = await auth();
   if(!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const form = await req.formData();

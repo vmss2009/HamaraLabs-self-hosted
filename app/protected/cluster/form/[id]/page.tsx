@@ -177,16 +177,18 @@ export default function EditClusterForm({
         <form onSubmit={onSubmit} className="space-y-8">
           <FormSection title="Basic Information">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
-              <div className="w-full md:col-span-2">
-                <Input
-                  name="name"
-                  label="Cluster Name"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="focus:border-blue-500 focus:ring-blue-500"
-                />
-              </div>
+              <Element subject="ClusterForm" elementKey="field.name">
+                <div className="w-full md:col-span-2">
+                  <Input
+                    name="name"
+                    label="Cluster Name"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="focus:border-blue-500 focus:ring-blue-500"
+                  />
+                </div>
+              </Element>
             </div>
           </FormSection>
 
@@ -200,60 +202,68 @@ export default function EditClusterForm({
                   <h3 className="text-lg font-semibold text-gray-800">
                     Hub {index + 1}
                   </h3>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => removeHub(index)}
-                    className="text-red-600 hover:text-red-700"
-                  >
-                    Remove Hub
-                  </Button>
+                  <Element subject="ClusterForm" elementKey="field.hub.remove">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => removeHub(index)}
+                      className="text-red-600 hover:text-red-700"
+                    >
+                      Remove Hub
+                    </Button>
+                  </Element>
                 </div>
 
                 <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-bold text-gray-800 mb-1.5">
-                      Hub School {formSubmitted && hub.hub_school_id === 0 && (
-                        <span className="text-red-600 ml-1">*</span>
+                  <Element subject="ClusterForm" elementKey="field.hub_school">
+                    <div>
+                      <label className="block text-sm font-bold text-gray-800 mb-1.5">
+                        Hub School {formSubmitted && hub.hub_school_id === 0 && (
+                          <span className="text-red-600 ml-1">*</span>
+                        )}
+                      </label>
+                      <SearchableSelect<number>
+                        label="Hub School"
+                        options={schools.map((s) => ({ value: s.id, label: s.name }))}
+                        value={hub.hub_school_id || null}
+                        onChange={(val) => updateHubSchool(index, (val as number) || 0)}
+                        multiple={false}
+                        placeholder="Search schools..."
+                      />
+                      {formSubmitted && hub.hub_school_id === 0 && (
+                        <p className="mt-1.5 text-sm text-red-600 font-medium">Please select a hub school</p>
                       )}
-                    </label>
-                    <SearchableSelect<number>
-                      label="Hub School"
-                      options={schools.map((s) => ({ value: s.id, label: s.name }))}
-                      value={hub.hub_school_id || null}
-                      onChange={(val) => updateHubSchool(index, (val as number) || 0)}
-                      multiple={false}
-                      placeholder="Search schools..."
-                    />
-                    {formSubmitted && hub.hub_school_id === 0 && (
-                      <p className="mt-1.5 text-sm text-red-600 font-medium">Please select a hub school</p>
-                    )}
-                  </div>
+                    </div>
+                  </Element>
 
-                  <div className="w-full">
-                    <SearchableSelect<number>
-                      label="Spoke Schools"
-                      options={schools
-                        .filter((s) => s.id !== hub.hub_school_id)
-                        .map((s) => ({ value: s.id, label: s.name }))}
-                      value={hub.spoke_school_ids}
-                      onChange={(vals) => updateSpokeSchools(index, (vals as number[]) || [])}
-                      multiple
-                      placeholder="Search and select multiple schools..."
-                    />
-                  </div>
+                  <Element subject="ClusterForm" elementKey="field.spoke_schools">
+                    <div className="w-full">
+                      <SearchableSelect<number>
+                        label="Spoke Schools"
+                        options={schools
+                          .filter((s) => s.id !== hub.hub_school_id)
+                          .map((s) => ({ value: s.id, label: s.name }))}
+                        value={hub.spoke_school_ids}
+                        onChange={(vals) => updateSpokeSchools(index, (vals as number[]) || [])}
+                        multiple
+                        placeholder="Search and select multiple schools..."
+                      />
+                    </div>
+                  </Element>
                 </div>
               </div>
             ))}
 
-            <Button
-              type="button"
-              onClick={addHub}
-              variant="outline"
-              className="mt-4"
-            >
-              Add Hub
-            </Button>
+            <Element subject="ClusterForm" elementKey="field.hub.add">
+              <Button
+                type="button"
+                onClick={addHub}
+                variant="outline"
+                className="mt-4"
+              >
+                Add Hub
+              </Button>
+            </Element>
           </FormSection>
 
           <div className="flex justify-end space-x-4">
@@ -268,15 +278,17 @@ export default function EditClusterForm({
                 Cancel
               </Button>
             </Element>
-            <Button
-              type="submit"
-              isLoading={isLoading}
-              size="lg"
-              className="px-8 py-3 font-semibold bg-gradient-to-r from-purple-500 to-indigo-600 text-white rounded-full shadow-lg hover:from-purple-600 hover:to-indigo-700 transition"
-              disabled={hubs.length === 0}
-            >
-              Submit
-            </Button>
+            <Element subject="ClusterForm" elementKey="submit">
+              <Button
+                type="submit"
+                isLoading={isLoading}
+                size="lg"
+                className="px-8 py-3 font-semibold bg-gradient-to-r from-purple-500 to-indigo-600 text-white rounded-full shadow-lg hover:from-purple-600 hover:to-indigo-700 transition"
+                disabled={hubs.length === 0}
+              >
+                Submit
+              </Button>
+            </Element>
           </div>
         </form>
       </div>

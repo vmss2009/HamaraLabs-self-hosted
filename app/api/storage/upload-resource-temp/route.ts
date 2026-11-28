@@ -1,3 +1,4 @@
+import { requireAnyApiAccess } from "@/lib/authz/guard";
 import { NextResponse } from 'next/server';
 import s3 from '@/lib/storage/storage';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
@@ -9,6 +10,8 @@ export const runtime = 'nodejs';
 // Temporary resource upload (no customised TA id yet). Used in generation form.
 // Stores under tinkering-activity bucket at temp/resources/{uuid}.{ext}
 export async function POST(req: Request) {
+  const denied = await requireAnyApiAccess(req, [{ action: "create", subject: "TinkeringActivity" }, { action: "update", subject: "TinkeringActivity" }]);
+  if (denied) return denied;
   const session = await auth();
   if(!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const form = await req.formData();

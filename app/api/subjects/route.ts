@@ -3,7 +3,7 @@ import { createSubject, getSubjects } from "@/lib/db/tinkering-activity/crud";
 import { requireApiAccess } from "@/lib/authz/guard";
 
 export async function GET(request: Request) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, { action: "view", subject: "Subject" });
   if (denied) return denied;
 
   try {

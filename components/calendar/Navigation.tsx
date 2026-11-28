@@ -1,4 +1,5 @@
 "use client";
+import { useAppAbility } from "@/components/authz";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -7,6 +8,8 @@ import { useEffect, useState } from "react";
 interface NavigationProps { id?: string; }
 
 export default function Navigation({ id }: NavigationProps) {
+  // Making your calendar public or private is part of managing your schedule.
+  const canChangeVisibility = useAppAbility().can("update", "Schedule");
   const pathname = usePathname();
   const [isPublic, setIsPublic] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
@@ -58,7 +61,7 @@ export default function Navigation({ id }: NavigationProps) {
           <div className="flex items-center gap-3">
             {id ? (
               <>
-                {isPublic !== null && (
+                {isPublic !== null && canChangeVisibility && (
                   <div className="inline-flex items-center gap-2">
                     <button onClick={toggleVisibility} disabled={saving} role="switch" aria-checked={isPublic} title={isPublic ? "Public - click to make private" : "Private - click to make public"} className={["relative inline-flex h-7 w-12 items-center rounded-full","border ring-1 ring-inset transition-all duration-200", isPublic ? "bg-[color-mix(in_srgb,var(--foreground)_14%,transparent)]" : "bg-transparent","border-[color-mix(in_srgb,var(--foreground)_25%,transparent)]","ring-[color-mix(in_srgb,var(--foreground)_18%,transparent)]","disabled:opacity-60 disabled:cursor-not-allowed","focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--foreground)_40%,transparent)]"].join(" ")}> 
                       <span className={["pointer-events-none absolute left-1 top-1 h-5 w-5 rounded-full","bg-[var(--background)] shadow-sm transition-transform duration-200 will-change-transform", isPublic ? "translate-x-5" : "translate-x-0"].join(" ")}/>

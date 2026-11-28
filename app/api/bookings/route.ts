@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import prisma from "@/lib/db/prisma";
 import { createNotifications } from "@/lib/db/notification/crud";
-import { requireSelfOrAdmin } from "@/lib/authz/guard";
+import { requireSelfOrAdmin, requireApiAccess } from "@/lib/authz/guard";
 import { isSlotBookable, slotStartIST, startOfDayIST } from "@/lib/calendar/booking-time";
 
 function utcMidnightFromYMD(ymd: string) {
@@ -10,6 +10,8 @@ function utcMidnightFromYMD(ymd: string) {
 }
 
 export async function GET(req: Request) {
+  const denied = await requireApiAccess(req, { action: "view", subject: "Booking" });
+  if (denied) return denied;
   try {
     const { searchParams } = new URL(req.url);
     const userId = searchParams.get("userId");

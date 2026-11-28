@@ -1,4 +1,5 @@
 import { Prisma, PrismaClient } from "@prisma/client";
+import { applyServerPermissions } from "../../lib/authz/serverPermissions";
 
 const prisma = new PrismaClient();
 
@@ -17,7 +18,6 @@ const MODEL_SUBJECTS = [
   "CustomisedTinkeringActivity",
   "TinkeringActivity",
   "SchoolVisit",
-  "Hub",
   "Cluster",
   "Notification",
   "Booking",
@@ -30,6 +30,32 @@ const MODEL_SUBJECTS = [
 ] as const;
 
 const CRUD_ACTIONS = ["view", "create", "update", "delete"] as const;
+
+// Subjects whose routes check only some actions. The others would be toggles with no effect.
+const MODEL_ACTIONS: Partial<Record<(typeof MODEL_SUBJECTS)[number], readonly string[]>> = {
+  Permission: ["view", "create"],
+  Notification: ["view", "update", "delete"], // the server creates notifications itself
+  Booking: ["view", "delete"], // guests book from the public calendar page without logging in
+  Schedule: ["view", "update"], // saving a day replaces its slots
+};
+
+// Model permissions no route checks; deleted (with their grants) when the seed runs.
+const REMOVED_MODEL_PERMISSIONS: [action: string, subject: string][] = [
+  ["create", "Notification"],
+  ["create", "Booking"],
+  ["update", "Booking"],
+  ["create", "Schedule"],
+  ["delete", "Schedule"],
+  ["update", "Permission"],
+  ["delete", "Permission"],
+  ["export", "Student"],
+  ["import", "Student"],
+  ["bulk-delete", "Student"],
+  ["export", "School"],
+  ["approve", "Task"],
+  ["reject", "Task"],
+  ...(["manage", "view", "create", "update", "delete"] as const).map((a) => [a, "Hub"] as [string, string]),
+];
 
 const UI_ELEMENTS: Record<string, string[]> = {
   Drawer: [
@@ -174,14 +200,29 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "row.open-calendar",
   ],
 
+  TaskForm: [
+    "submit",
+    "cancel",
+    "field.title",
+    "field.description",
+    "field.school_id",
+    "field.student_ids",
+    "field.due_date",
+  ],
   TaskReport: [
     "tab.assigned",
     "tab.created",
     "action.create-task",
     "tool.quick-filter",
+    // Column keys follow the grid's field names.
     "column.title",
+    "column.student",
     "column.school",
+    "column.createdBy",
+    "column.assignedTo",
     "column.status",
+    "column.dueDate",
+    "row.click-detail",
     "row.edit",
     "row.delete",
     "row.mark-complete",
@@ -191,6 +232,14 @@ const UI_ELEMENTS: Record<string, string[]> = {
   SchoolVisitForm: [
     "submit",
     "cancel",
+    "field.school_id",
+    "field.visit_date",
+    "field.point_of_contact",
+    "field.other_poc_name",
+    "field.no_of_ucs_submitted",
+    "field.planned_showcase_date",
+    "field.school_performance",
+    "field.details",
     "field.details.add",
     "field.details.remove",
   ],
@@ -209,6 +258,9 @@ const UI_ELEMENTS: Record<string, string[]> = {
   ClusterForm: [
     "submit",
     "cancel",
+    "field.name",
+    "field.hub_school",
+    "field.spoke_schools",
     "field.hub.add",
     "field.hub.remove",
   ],
@@ -250,6 +302,7 @@ const UI_ELEMENTS: Record<string, string[]> = {
     "field.resources",
     "field.resources.add",
     "field.resources.remove",
+    "field.resources.upload",
   ],
   TinkeringActivityReport: [
     "tool.quick-filter",
@@ -502,14 +555,7 @@ const REMOVED_UI_ELEMENTS: Record<string, string[]> = {
     "table",
   ],
   TaskForm: [
-    "field.title",
-    "field.student_ids",
     "field.assigned_to",
-    "field.due_date",
-    "submit",
-    "cancel",
-    "field.description",
-    "field.school_id",
     "field.status",
     "field.assignedTo",
     "field.dueDate",
@@ -533,16 +579,6 @@ const REMOVED_UI_ELEMENTS: Record<string, string[]> = {
     "modal.edit",
     "table",
     "tool.column-visibility",
-    "row.click-detail",
-  ],
-  SchoolVisitForm: [
-    "field.visit_date",
-    "field.point_of_contact",
-    "field.other_poc_name",
-    "field.no_of_ucs_submitted",
-    "field.school_performance",
-    "field.details",
-    "field.school_id",
   ],
   SchoolVisitReport: [
     "tool.export",
@@ -556,8 +592,6 @@ const REMOVED_UI_ELEMENTS: Record<string, string[]> = {
   ClusterForm: [
     "field.cluster_name",
     "field.hub",
-    "field.hub_school",
-    "field.spoke_schools",
   ],
   ClusterReport: [
     "card",
@@ -719,6 +753,9 @@ const REMOVED_UI_ELEMENTS: Record<string, string[]> = {
   ],
 };
 
+// Students' own copies of assigned activities, competitions and courses (the student snapshot).
+const ASSIGNED_SUBJECTS = ["CustomisedTinkeringActivity", "CustomisedCompetition", "CustomisedCourse"];
+
 async function upsertPermission(
   action: string,
   subject: string,
@@ -759,6 +796,12 @@ async function grant(roleId: string, permId: string) {
 }
 
 async function main() {
+  // A key in both lists would be created and then deleted again by this seed.
+  for (const [subject, keys] of Object.entries(REMOVED_UI_ELEMENTS)) {
+    const clash = keys.filter((k) => UI_ELEMENTS[subject]?.includes(k));
+    if (clash.length) throw new Error(`${subject} keys are in both UI_ELEMENTS and REMOVED_UI_ELEMENTS: ${clash.join(", ")}`);
+  }
+
   const allPerms: { id: string; action: string; subject: string; field: string }[] = [];
 
   for (const subject of MODEL_SUBJECTS) {
@@ -767,21 +810,15 @@ async function main() {
   }
 
   for (const subject of MODEL_SUBJECTS) {
-    for (const action of CRUD_ACTIONS) {
+    for (const action of MODEL_ACTIONS[subject] ?? CRUD_ACTIONS) {
       const p = await upsertPermission(action, subject, null, `${action} ${subject}`);
       allPerms.push({ id: p.id, action: p.action, subject: p.subject, field: p.field });
     }
   }
 
-  for (const [subject, action] of [
-    ["Student", "export"],
-    ["Student", "import"],
-    ["Student", "bulk-delete"],
-    ["School", "export"],
-    ["Task", "approve"],
-    ["Task", "reject"],
-  ] as const) {
-    const p = await upsertPermission(action, subject, null, `${action} ${subject}`);
+  // Status-only update (assigned items, tasks): move it along without being able to edit or delete it.
+  for (const subject of [...ASSIGNED_SUBJECTS, "Task"]) {
+    const p = await upsertPermission("update", subject, "status", `update ${subject} status only`);
     allPerms.push({ id: p.id, action: p.action, subject: p.subject, field: p.field });
   }
 
@@ -894,6 +931,7 @@ async function main() {
   await grantUI(principal.id, "SchoolReport", "*");
   await grantUI(principal.id, "MentorReport", ["column.name", "column.email", "column.school_ids", "row.click-detail", "tool.quick-filter"]);
   await grantUI(principal.id, "TaskReport", "*");
+  await grantUI(principal.id, "TaskForm", "*");
   await grantUI(principal.id, "Snapshot", "*");
   await grantUI(principal.id, "Notifications", "*");
   await grantUI(principal.id, "Calendar", "*");
@@ -926,6 +964,7 @@ async function main() {
   await grantUI(incharge.id, "StudentReport", "*");
   await grantUI(incharge.id, "SchoolVisitForm", "*");
   await grantUI(incharge.id, "TaskReport", "*");
+  await grantUI(incharge.id, "TaskForm", "*");
   await grantUI(incharge.id, "Snapshot", "*");
   await grantUI(incharge.id, "Notifications", "*");
   await grantUI(incharge.id, "Calendar", "*");
@@ -994,6 +1033,7 @@ async function main() {
     "row.open-calendar",
   ]);
   await grantUI(mentor.id, "TaskReport", "*");
+  await grantUI(mentor.id, "TaskForm", "*");
   await grantUI(mentor.id, "TinkeringActivityReport", "*");
   await grantUI(mentor.id, "CompetitionReport", "*");
   await grantUI(mentor.id, "CourseReport", "*");
@@ -1043,7 +1083,10 @@ async function main() {
     "tool.quick-filter",
     "column.title",
     "column.school",
+    "column.createdBy",
     "column.status",
+    "column.dueDate",
+    "row.click-detail",
     "row.mark-complete",
   ]);
   await grantUI(student.id, "Notifications", "*");
@@ -1060,6 +1103,14 @@ async function main() {
   for (const [subject, keys] of Object.entries(REMOVED_UI_ELEMENTS)) {
     await prisma.permission.deleteMany({ where: { action: "view", subject, field: { in: keys } } });
   }
+  for (const [action, subject] of REMOVED_MODEL_PERMISSIONS) {
+    await prisma.permission.deleteMany({ where: { action, subject, field: "" } });
+  }
+
+  // Server permissions each role's screens need (reads, and actions such as posting in chat or
+  // marking a task complete), derived from the UI permissions granted above.
+  const derived = await applyServerPermissions(prisma);
+  console.log(`  server permissions granted from UI: ${derived.length}`);
 
   const totalPerms = await prisma.permission.count();
   const totalRoles = await prisma.role.count();

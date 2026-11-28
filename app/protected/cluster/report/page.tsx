@@ -7,7 +7,7 @@ import { EditIcon, DeleteIcon } from "@/components/form/Icons";
 import { useRouter } from "next/navigation";
 import ReportShell from "@/components/form/ReportShell";
 import Alert from "@/components/ui/Alert";
-import { Element } from "@/components/authz";
+import { Element, useAppAbility } from "@/components/authz";
 
 type ClusterSchool = { id: number; name: string };
 
@@ -28,6 +28,10 @@ export default function ClusterReport() {
   const [selectedCluster, setSelectedCluster] = useState<Cluster | null>(null);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
+  const ability = useAppAbility();
+  // Without card.view the names stay listed (so edit/delete still say which cluster)
+  // but can't be opened, and the structure panel isn't shown.
+  const canView = ability.can("view", "ClusterReport", "card.view");
 
   const fetchClusters = async () => {
     try {
@@ -44,22 +48,24 @@ export default function ClusterReport() {
     fetchClusters();
   }, []);
 
-  const handleDelete = async (id: string) => {
-    if (confirm(`Are you sure you want to delete cluster ?`)) {
-      try {
-        const response = await fetch(`/api/cluster/${id}`, {
-          method: "DELETE",
-        });
+  const handleDelete = async (cluster: Cluster) => {
+    if (!confirm(`Are you sure you want to delete the cluster "${cluster.name}"?`)) return;
+    try {
+      const response = await fetch(`/api/cluster/${cluster.id}`, {
+        method: "DELETE",
+      });
 
-        if (!response.ok) {
-          const errorData = await response.json();
-          throw new Error(errorData.message || "Failed to delete cluster");
-        }
-
-        fetchClusters();
-      } catch (error) {
-        console.error("Error deleting competition:", error);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || "Failed to delete cluster");
       }
+
+      setError(null);
+      if (selectedCluster?.id === cluster.id) setSelectedCluster(null);
+      fetchClusters();
+    } catch (error) {
+      console.error("Error deleting cluster:", error);
+      setError(error instanceof Error ? error.message : "Failed to delete cluster");
     }
   };
 
@@ -73,13 +79,13 @@ export default function ClusterReport() {
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          <div>
+          <div className={canView ? undefined : "lg:col-span-4"}>
             <Card className="p-4 max-h-[80vh] overflow-auto">
               <h2 className="text-2xl font-bold text-blue-800 mb-2">Clusters</h2>
               <div className="space-y-2 h-64 overflow-y-auto">
                 {clusters.map((cluster) => (
                   <div key={cluster.id} className="flex items-center space-x-2">
-                    <Element subject="ClusterReport" elementKey="card.view">
+                    {canView ? (
                       <Button
                         variant={selectedCluster?.id === cluster.id ? "default" : "outline"}
                         className="flex-grow justify-start"
@@ -87,7 +93,9 @@ export default function ClusterReport() {
                       >
                         {cluster.name}
                       </Button>
-                    </Element>
+                    ) : (
+                      <span className="flex-grow px-3 py-2 text-sm text-gray-800">{cluster.name}</span>
+                    )}
                     <Element subject="ClusterReport" elementKey="card.edit">
                       <Button
                         variant="outline"
@@ -102,7 +110,7 @@ export default function ClusterReport() {
                         variant="outline"
                         size="sm"
                         className="text-red-600 hover:text-red-700"
-                        onClick={() => handleDelete(cluster.id)}
+                        onClick={() => handleDelete(cluster)}
                       >
                         <DeleteIcon />
                       </Button>
@@ -113,6 +121,7 @@ export default function ClusterReport() {
             </Card>
           </div>
 
+          {canView && (
           <div className="lg:col-span-3 bg-white rounded-lg shadow-lg p-6 overflow-auto">
             {selectedCluster ? (
               <div className="flex flex-col items-center py-8">
@@ -151,6 +160,7 @@ export default function ClusterReport() {
               </div>
             )}
           </div>
+          )}
         </div>
       </div>
     </ReportShell>

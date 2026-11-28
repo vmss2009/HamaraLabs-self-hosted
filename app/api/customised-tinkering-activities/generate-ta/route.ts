@@ -5,7 +5,7 @@ import { DetailedTAGenerationInput } from "@/lib/db/customised-tinkering-activit
 import { requireApiAccess } from "@/lib/authz/guard";
 
 export async function POST(req: NextRequest) {
-  const denied = await requireApiAccess(req);
+  const denied = await requireApiAccess(req, { action: "create", subject: "TinkeringActivity" });
   if (denied) return denied;
 
   try {

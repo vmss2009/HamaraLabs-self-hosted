@@ -6,7 +6,7 @@ import { getTinkeringActivityById } from "@/lib/db/tinkering-activity/crud";
 import { requireApiAccess } from "@/lib/authz/guard";
 
 export async function POST(request: Request) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, { action: "create", subject: "CustomisedTinkeringActivity" });
   if (denied) return denied;
 
   const session = await auth();

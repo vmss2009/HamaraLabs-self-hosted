@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import clsx from 'clsx';
 import { useEditor, EditorContent } from '@tiptap/react';
-import { Element } from '@/components/authz';
+import { Element, useAppAbility } from '@/components/authz';
 import StarterKit from '@tiptap/starter-kit';
 import Mathematics from '@tiptap/extension-mathematics';
 import TextAlign from '@tiptap/extension-text-align';
@@ -59,6 +59,14 @@ export default function ChatRoomPage() {
   const esRef = useRef<EventSource | null>(null);
   const dropRef = useRef<HTMLDivElement | null>(null);
   const meId = useMemo(() => session?.user?.id ?? null, [session?.user?.id]);
+  // Chat actions follow the Message / ChatRoom permissions, on top of the existing rules
+  // (only the sender edits a message; only the room admin renames, deletes or manages members).
+  const ability = useAppAbility();
+  const canPost = ability.can("create", "Message");
+  const canEditMessages = ability.can("update", "Message");
+  const canDeleteMessages = ability.can("delete", "Message");
+  const canUpdateRoom = ability.can("update", "ChatRoom");
+  const canDeleteRoom = ability.can("delete", "ChatRoom");
   const dragCounterRef = useRef(0);
   const topSentinelRef = useRef<HTMLDivElement | null>(null);
   const olderObserverRef = useRef<IntersectionObserver | null>(null);
@@ -676,10 +684,10 @@ const removeFileAt = (idx: number) => {
               roomName={activeRoomName || String(activeRoom || '')}
               membersCount={roomMembers.length}
               loading={messagesLoading}
-              canManage={!!session?.user?.id && roomAdminId === (session?.user?.id as any)}
+              canManage={!!session?.user?.id && roomAdminId === (session?.user?.id as any) && (canUpdateRoom || canDeleteRoom)}
               onManage={() => setManageOpen(true)}
               onBack={() => router.push('/protected/chats')}
-              onRename={async () => {
+              onRename={!canUpdateRoom ? undefined : async () => {
                 try {
                   const curr = activeRoomName || '';
                   const name = window.prompt('Rename chat', curr);
@@ -690,7 +698,7 @@ const removeFileAt = (idx: number) => {
                   setActiveRoomName(d?.room?.name || name);
                 } catch (e: any) { setError(e.message || 'Rename failed'); }
               }}
-              onDelete={async () => {
+              onDelete={!canDeleteRoom ? undefined : async () => {
                 try {
                   if (!window.confirm('Delete this chat? This cannot be undone.')) return;
                   const r = await fetch(`/api/chat/room?roomId=${encodeURIComponent(activeRoom!)}`, { method: 'DELETE' });
@@ -714,8 +722,8 @@ const removeFileAt = (idx: number) => {
                 return messages.map((m, idx) => {
                   const mine = m.sender?.id ? (m.sender.id === meId) : (m.sender?.email && m.sender.email === session?.user?.email);
                   const isAdmin = !!session?.user?.id && roomAdminId === (session?.user?.id as any);
-                  const showEdit = mine && withinWindow(m.createdAt);
-                  const showDelete = (mine && withinWindow(m.createdAt)) || isAdmin;
+                  const showEdit = canEditMessages && mine && withinWindow(m.createdAt);
+                  const showDelete = canDeleteMessages && ((mine && withinWindow(m.createdAt)) || isAdmin);
                   const menuOpen = openMenuId === m.id;
                   const thisKey = getDateKey(m.createdAt);
                   const showDivider = thisKey !== lastDateKey;
@@ -1033,6 +1041,9 @@ const removeFileAt = (idx: number) => {
               className="p-4 border-t flex flex-col gap-3 relative"
               style={{ background: 'var(--surface-2)', borderColor: 'var(--border-subtle)' }}
             >
+              {!canPost ? (
+                <div className="text-xs text-slate-400">You can read this chat but not send messages.</div>
+              ) : (<>
               {(error || recordError) && <div className="text-[11px] text-rose-300 bg-rose-950/40 border border-rose-800/50 px-3 py-1 rounded">{error || recordError}</div>}
               {replyingTo && (
                 <div className="px-3 py-2 rounded-md bg-slate-800/60 border border-slate-700/70 flex items-start gap-2">
@@ -1170,6 +1181,7 @@ const removeFileAt = (idx: number) => {
                   </div>
                 </div>
               </div>
+              </>)}
             </footer>
           </>
         )}
@@ -1281,7 +1293,7 @@ const removeFileAt = (idx: number) => {
         addQuery={addQuery}
         setAddQuery={setAddQuery}
         currentUserId={session?.user?.id as any}
-        canManage={!!session?.user?.id && roomAdminId === (session?.user?.id as any)}
+        canManage={!!session?.user?.id && roomAdminId === (session?.user?.id as any) && canUpdateRoom}
         adminId={roomAdminId}
         onAdd={async (userId: string) => {
           try {

@@ -1,17 +1,23 @@
 import { chatBus } from '@/lib/chat/realtime';
 import { auth } from '@/lib/auth/auth';
+import { requireApiAccess } from '@/lib/authz/guard';
+import { isRoomMember } from '@/lib/chat/rooms';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
 export const runtime = 'nodejs';
 
 export async function GET(req: Request) {
+  const denied = await requireApiAccess(req, { action: "view", subject: "Message" });
+  if (denied) return denied;
   const session = await auth();
   if(!session?.user?.id) return new Response('Unauthorized', { status: 401 });
 
   const { searchParams } = new URL(req.url, BASE_URL);
   const roomId = searchParams.get('roomId');
   if(!roomId) return new Response('roomId required', { status: 400 });
+  // Live messages only for the room's members.
+  if (!(await isRoomMember(roomId, session.user.id))) return new Response('Forbidden', { status: 403 });
 
   const stream = new ReadableStream({
     start(controller) {

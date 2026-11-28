@@ -15,9 +15,9 @@ import { useRouter } from "next/navigation";
 import { EditIcon, DeleteIcon } from "@/components/form/Icons";
 import Alert from "@/components/ui/Alert";
 import { SchoolVisitWithRelations } from "@/lib/db/school-visits/type";
-import DetailViewer from "@/components/form/DetailViewer";
+import DetailViewer, { type ColumnType } from "@/components/form/DetailViewer";
 import ReportShell from "@/components/form/ReportShell";
-import { Element, useAppAbility, useGridColumns } from "@/components/authz";
+import { Element, filterDetailColumns, useAppAbility, useGridColumns } from "@/components/authz";
 
 export default function SchoolVisitReport() {
   const router = useRouter();
@@ -227,21 +227,30 @@ export default function SchoolVisitReport() {
               : selectedRow?.other_poc || "N/A",
           } : null}
           formtype="School Visit"
-          columns={[
-            { label: "S.No", field: "index" },
-            { label: "School", field: "school.name" },
-            { label: "Visit Date", field: "visit_date", type: "date" },
-            { label: "Point of Contact", field: "point_of_contact_name" },
-            { label: "School Performance", field: "school_performance" },
+          columns={filterDetailColumns<ColumnType>(
+            ability,
+            "SchoolVisitReport",
+            [
+              { label: "S.No", field: "index" },
+              { label: "School", field: "school.name" },
+              { label: "Visit Date", field: "visit_date", type: "date" },
+              { label: "Point of Contact", field: "point_of_contact_name" },
+              { label: "School Performance", field: "school_performance" },
+              {
+                label: "No of UCs submitted",
+                field: "details.No of UCs submitted",
+              },
+              {
+                label: "Planned showcase date",
+                field: "details.Planned showcase date",
+              },
+            ],
             {
-              label: "No of UCs submitted",
-              field: "details.No of UCs submitted",
+              keys: { "school.name": "school", point_of_contact_name: "point_of_contact" },
+              // Drawer-only details have no column of their own.
+              alwaysInclude: ["index", "details.No of UCs submitted", "details.Planned showcase date"],
             },
-            {
-              label: "Planned showcase date",
-              field: "details.Planned showcase date",
-            },
-          ]}
+          )}
         />
       </div>
     </ReportShell>

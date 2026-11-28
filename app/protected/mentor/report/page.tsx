@@ -16,7 +16,8 @@ import { useRouter } from "next/navigation";
 import { EditIcon, DeleteIcon } from "@/components/form/Icons";
 import Alert from "@/components/ui/Alert";
 import ReportShell from "@/components/form/ReportShell";
-import { Element, useAppAbility, useGridColumns } from "@/components/authz";
+import { Element, useAppAbility, useGridColumns, filterDetailColumns } from "@/components/authz";
+import type { ColumnType } from "@/components/form/DetailViewer";
 
 interface Mentor {
   id: string;
@@ -174,6 +175,12 @@ export default function MentorReport() {
       renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span>,
     },
     {
+      field: "comments",
+      headerName: "Comments",
+      width: 200,
+      renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span>,
+    },
+    {
       field: "calendar_link",
       headerName: "Calendar",
       width: 150,
@@ -230,6 +237,7 @@ export default function MentorReport() {
   ];
 
   const visibleColumns = useGridColumns("MentorReport", columns);
+  const canOpenCalendar = ability.can("view", "MentorReport", "row.open-calendar");
 
   return (
     <ReportShell>
@@ -308,16 +316,22 @@ export default function MentorReport() {
             calendar_link: selectedRow.user_id ? `/calendar/${selectedRow.user_id}` : null,
           } : null}
           formtype="Mentor"
-          columns={[
-            { label: "S.No", field: "index" },
-            { label: "First name", field: "first_name" },
-            { label: "Last name", field: "last_name" },
-            { label: "Email", field: "email" },
-            { label: "Phone Number", field: "phone_number" },
-            { label: "Schools", field: "school_ids" },
-            { label: "Comments", field: "comments" },
-            { label: "Calendar", field: "calendar_link", type: "link" },
-          ]}
+          // The drawer follows the column toggles; the calendar link also needs row.open-calendar.
+          columns={filterDetailColumns<ColumnType>(
+            ability,
+            "MentorReport",
+            [
+              { label: "S.No", field: "index" },
+              { label: "First name", field: "first_name" },
+              { label: "Last name", field: "last_name" },
+              { label: "Email", field: "email" },
+              { label: "Phone Number", field: "phone_number" },
+              { label: "Schools", field: "school_ids" },
+              { label: "Comments", field: "comments" },
+              ...(canOpenCalendar ? [{ label: "Calendar", field: "calendar_link", type: "link" } as ColumnType] : []),
+            ],
+            { keys: { first_name: "name", last_name: "name" } },
+          )}
         />
       </div>
     </ReportShell>

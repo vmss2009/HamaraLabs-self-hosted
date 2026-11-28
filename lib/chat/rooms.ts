@@ -70,6 +70,12 @@ export async function createRoom(userId: string, name: string, memberIds: string
   return { room, missingMembers: missingRequested };
 }
 
+// Whether the user is in the room. Reading, listening to and posting messages all require it.
+export async function isRoomMember(roomId: string, userId: string) {
+  const count = await prisma.chatRoom.count({ where: { id: roomId, members: { some: { id: userId } } } });
+  return count > 0;
+}
+
 export async function getRoomWithMembers(roomId: string) {
   return prisma.chatRoom.findUnique({ where: { id: roomId }, include: { members: true } });
 }

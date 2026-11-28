@@ -3,7 +3,7 @@ import { createSubtopic, getSubtopicsByTopic } from "@/lib/db/tinkering-activity
 import { requireApiAccess } from "@/lib/authz/guard";
 
 export async function GET(request: Request) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, { action: "view", subject: "Subtopic" });
   if (denied) return denied;
 
   try {

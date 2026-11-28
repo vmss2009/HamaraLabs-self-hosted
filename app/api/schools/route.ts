@@ -8,7 +8,7 @@ import { prisma } from "@/lib/db/prisma";
 import { requireApiAccess } from "@/lib/authz/guard";
 
 export async function GET(request: Request) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, { action: "view", subject: "School" });
   if (denied) return denied;
 
   try {

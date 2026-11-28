@@ -1,3 +1,4 @@
+import { requireApiAccess } from "@/lib/authz/guard";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/auth";
 import prisma from "@/lib/db/prisma";
@@ -16,6 +17,8 @@ interface ScheduleRequestBody {
 }
 
 export async function GET(request: NextRequest) {
+  const denied = await requireApiAccess(request, { action: "view", subject: "Schedule" });
+  if (denied) return denied;
   try {
     const session = await auth();
     if (!session?.user) {
@@ -60,6 +63,8 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireApiAccess(request, { action: "update", subject: "Schedule" });
+  if (denied) return denied;
   try {
     const session = await auth();
     if (!session?.user) {

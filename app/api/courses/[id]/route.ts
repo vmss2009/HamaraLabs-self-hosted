@@ -9,7 +9,7 @@ import { CourseUpdateInput, courseSchema } from "@/lib/db/course/type";
 import { requireApiAccess } from "@/lib/authz/guard";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const denied = await requireApiAccess(req);
+  const denied = await requireApiAccess(req, { action: "view", subject: "Course" });
   if (denied) return denied;
 
   try {

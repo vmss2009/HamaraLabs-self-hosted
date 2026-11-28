@@ -68,7 +68,7 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, { action: "view", subject: "Competition" });
   if (denied) return denied;
 
   try {

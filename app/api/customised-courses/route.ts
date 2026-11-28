@@ -4,7 +4,7 @@ import { CustomisedCourseCreateInput } from "@/lib/db/customised-course/type";
 import { requireApiAccess } from "@/lib/authz/guard";
 
 export async function POST(request: Request) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, { action: "create", subject: "CustomisedCourse" });
   if (denied) return denied;
 
   try {

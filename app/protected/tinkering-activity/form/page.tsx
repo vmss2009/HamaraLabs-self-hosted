@@ -409,7 +409,7 @@ export default function TinkeringActivityForm() {
               name="resources"
               canAdd={can("field.resources.add")}
               canRemove={can("field.resources.remove")}
-              onUpload={async (idx, file) => {
+              onUpload={!can("field.resources.upload") ? undefined : async (idx, file) => {
                 const id = Math.random().toString(36).slice(2);
                 setPendingFiles((prev) => ({ ...prev, [idx]: { file, id, display: file.name } }));
                 return { value: `${PENDING_PREFIX}${id}`, display: file.name, readOnly: true };

@@ -3,8 +3,8 @@ import { getSchoolKeyUsers } from "@/lib/db/auth/user";
 import { requireApiAccess } from "@/lib/authz/guard";
 
 export async function GET(request: Request) {
-    const denied = await requireApiAccess(request);
-    if (denied) return denied;
+  const denied = await requireApiAccess(request, { action: "view", subject: "User" });
+  if (denied) return denied;
 
     try {
         const { searchParams } = new URL(request.url);

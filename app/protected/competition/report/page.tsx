@@ -67,15 +67,22 @@ export default function CompetitionReport() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to delete competition");
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          response.status === 403
+            ? "You don't have permission to delete competitions"
+            : errorData.message || "Failed to delete competition",
+        );
       }
 
+      setError(null);
       setSuccess("Competition record deleted sucessfully");
       setTimeout(() => setSuccess(null), 3000);
 
       fetchCompetitions();
     } catch (error) {
       console.error("Error deleting competition:", error);
+      setError(error instanceof Error ? error.message : "Failed to delete competition");
     }
   };
 
@@ -122,6 +129,9 @@ export default function CompetitionReport() {
     width: "100%",
   } as React.CSSProperties;
 
+  // List fields are shown (and quick-filtered) as one comma-separated string.
+  const joinList = (value: unknown) => (Array.isArray(value) ? value.filter(Boolean).join(", ") : value);
+
   const columns: GridColDef[] = [
     {
       field: "id",
@@ -130,6 +140,7 @@ export default function CompetitionReport() {
       renderCell: (params) => params.api.getAllRowIds().indexOf(params.id) + 1,
     },
     { field: "name", headerName: "Name", width: 200, renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span> },
+    { field: "description", headerName: "Description", width: 250, renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span> },
     { field: "organised_by", headerName: "Organised By", width: 200, renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span> },
     {
       field: "application_start_date",
@@ -156,6 +167,10 @@ export default function CompetitionReport() {
       valueFormatter: (params) => formatDate(params),
     },
     { field: "payment", headerName: "Payment", width: 100, renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span> },
+    { field: "fee", headerName: "Fee", width: 120, renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span> },
+    { field: "eligibility", headerName: "Eligibility", width: 200, valueGetter: joinList, renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span> },
+    { field: "requirements", headerName: "Requirements", width: 200, valueGetter: joinList, renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span> },
+    { field: "reference_links", headerName: "Reference Links", width: 200, valueGetter: joinList, renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span> },
     {
       field: "actions",
       type: "actions",

@@ -45,7 +45,7 @@ export default function CourseReport() {
 
       setCourses(data);
     } catch (error) {
-      setError("Error loading competitions");
+      setError("Error loading courses");
       console.error("Error fetching courses:", error);
     } finally {
       setLoading(false);
@@ -77,12 +77,21 @@ export default function CourseReport() {
       const response = await fetch(`/api/courses/${id}`, {
         method: "DELETE",
       });
-      if (!response.ok) throw new Error("Failed to delete course");
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          response.status === 403
+            ? "You don't have permission to delete courses"
+            : errorData.message || "Failed to delete course",
+        );
+      }
+      setError(null);
       setSuccess("Course record deleted sucessfully");
       setTimeout(() => setSuccess(null), 3000);
       fetchCourses();
     } catch (error) {
       console.error("Error deleting course:", error);
+      setError(error instanceof Error ? error.message : "Failed to delete course");
     }
   };
 
@@ -110,6 +119,19 @@ export default function CourseReport() {
     lineHeight: "22px",
     width: "100%",
   } as React.CSSProperties;
+
+  // List fields are shown (and quick-filtered) as one comma-separated string; React would otherwise run the items together.
+  const joinList = (value: unknown) => (Array.isArray(value) ? value.filter(Boolean).join(", ") : value);
+  // The drawer shows From/To side by side only when both columns are allowed; otherwise just the allowed one.
+  const canFrom = ability.can("view", "CourseReport", "column.eligibility_from");
+  const canTo = ability.can("view", "CourseReport", "column.eligibility_to");
+  const eligibilityEntries: ColumnType[] =
+    canFrom && canTo
+      ? [{ label: "Eligibility", type: "compare", fields: [{ label: "Eligibility From", field: "eligibility_from" }, { label: "Eligibility To", field: "eligibility_to" }] }]
+      : [
+          ...(canFrom ? [{ label: "Eligibility From", field: "eligibility_from" } as ColumnType] : []),
+          ...(canTo ? [{ label: "Eligibility To", field: "eligibility_to" } as ColumnType] : []),
+        ];
 
   const columns: GridColDef[] = [
     {
@@ -151,6 +173,7 @@ export default function CourseReport() {
       field: "requirements",
       headerName: "Requirements",
       width: 200,
+      valueGetter: joinList,
       renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span>,
     },
 
@@ -158,6 +181,7 @@ export default function CourseReport() {
       field: "course_tags",
       headerName: "Course Tags",
       width: 200,
+      valueGetter: joinList,
       renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span>,
     },
     { field: "reference_link", headerName: "Reference Link", width: 200, renderCell: (params) => <span style={clampStyle}>{params.value ?? ""}</span> },
@@ -308,14 +332,7 @@ export default function CourseReport() {
               field: "course_end_date",
               type: "date",
             },
-            {
-              label: "Eligibility",
-              type: "compare",
-              fields: [
-                { label: "Eligibility From", field: "eligibility_from" },
-                { label: "Eligibility To", field: "eligibility_to" },
-              ],
-            },
+            ...eligibilityEntries,
             { label: "Reference Link", field: "reference_link" },
             { label: "Requirements", field: "requirements" },
             { label: "Course Tags", field: "course_tags" },

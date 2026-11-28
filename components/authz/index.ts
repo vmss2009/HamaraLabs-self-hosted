@@ -11,3 +11,4 @@ export { filterDetailColumns } from "./detailColumns";
 export { Show, Hide } from "./Show";
 export { Element } from "./Element";
 export type { ElementProps } from "./Element";
+export { PageGuard } from "./PageGuard";

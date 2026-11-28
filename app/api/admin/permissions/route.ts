@@ -1,15 +1,15 @@
 import { failure, success } from "@/lib/api/http";
 import { listPermissions, upsertPermission } from "@/lib/db/authz";
-import { requireAdmin } from "../_auth";
+import { requireAccess } from "../_auth";
 
 export async function GET() {
-  if (!await requireAdmin()) return failure("Forbidden", 403);
+  if (!await requireAccess({ action: "view", subject: "Permission" })) return failure("Forbidden", 403);
   const permissions = await listPermissions();
   return success(permissions);
 }
 
 export async function POST(request: Request) {
-  if (!await requireAdmin()) return failure("Forbidden", 403);
+  if (!await requireAccess({ action: "create", subject: "Permission" })) return failure("Forbidden", 403);
 
   const body = await request.json();
   const { action, subject, field, conditions, inverted, reason, description } = body;

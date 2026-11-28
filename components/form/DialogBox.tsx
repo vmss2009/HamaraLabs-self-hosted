@@ -132,7 +132,17 @@ export default function AssignDialog({
         })
       );
 
-      await Promise.all(promises);
+      const responses = await Promise.all(promises);
+      const failed = responses.filter((r) => !r.ok);
+      if (failed.length) {
+        const body = await failed[0].json().catch(() => ({}));
+        const reason =
+          failed[0].status === 403 ? "you don't have permission to assign" : body.message || "the server rejected it";
+        const done = responses.length - failed.length;
+        throw new Error(
+          `Assigned ${done} of ${responses.length} students; ${failed.length} failed: ${reason}`,
+        );
+      }
       onClose();
       setSelectedStudents([]);
       setSelectedSchool("");
@@ -140,7 +150,7 @@ export default function AssignDialog({
       setTimeout(() => setSuccess?.(null), 3000);
     } catch (error) {
       console.error("Error assigning:", error);
-      setAssignError("Failed to assign");
+      setAssignError(error instanceof Error ? error.message : "Failed to assign");
     } finally {
       setAssignLoading(false);
     }

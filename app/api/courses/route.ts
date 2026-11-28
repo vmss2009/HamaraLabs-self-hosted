@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET(request: Request) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, { action: "view", subject: "Course" });
   if (denied) return denied;
 
   try {

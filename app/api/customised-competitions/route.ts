@@ -4,7 +4,7 @@ import { CustomisedCompetitionCreateInput } from "@/lib/db/customised-competitio
 import { requireApiAccess } from "@/lib/authz/guard";
 
 export async function POST(request: Request) {
-  const denied = await requireApiAccess(request);
+  const denied = await requireApiAccess(request, { action: "create", subject: "CustomisedCompetition" });
   if (denied) return denied;
 
   try {
