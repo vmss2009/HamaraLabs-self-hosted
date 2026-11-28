@@ -8,6 +8,9 @@ import {
   GridRowParams,
   GridToolbarQuickFilter,
   GridToolbarContainer,
+  gridFilteredSortedRowIdsSelector,
+  useGridApiContext,
+  useGridSelector,
 } from "@mui/x-data-grid";
 import {
   Button,
@@ -27,6 +30,7 @@ import {
   MenuItem,
   CircularProgress,
   Slider,
+  Tooltip,
 } from "@mui/material";
 import { FiEdit2, FiTrash2, FiShield, FiPlus } from "react-icons/fi";
 import ReportShell from "@/components/form/ReportShell";
@@ -47,6 +51,46 @@ interface Permission {
   field: string;
   description: string | null;
   inverted: boolean;
+}
+
+// Header switch for the Assigned column. It acts on every row left after all filters,
+// on every page, not only the page in view.
+function BulkAssignHeader({
+  assignedIds,
+  disabled,
+  onRequest,
+}: {
+  assignedIds: Set<string>;
+  disabled: boolean;
+  onRequest: (permissionIds: string[], assign: boolean) => void;
+}) {
+  const apiRef = useGridApiContext();
+  const shownIds = useGridSelector(apiRef, gridFilteredSortedRowIdsSelector).map(String);
+  const onIds = shownIds.filter((id) => assignedIds.has(id));
+  const allOn = shownIds.length > 0 && onIds.length === shownIds.length;
+  const title =
+    shownIds.length === 0
+      ? "No permissions shown"
+      : `${onIds.length} of ${shownIds.length} shown are on. Turn all ${allOn ? "off" : "on"}.`;
+
+  return (
+    <Tooltip title={title}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+        <span>Assigned</span>
+        <Switch
+          size="small"
+          color="primary"
+          checked={allOn}
+          disabled={disabled || shownIds.length === 0}
+          onClick={(e) => e.stopPropagation()}
+          onChange={() =>
+            allOn ? onRequest(onIds, false) : onRequest(shownIds.filter((id) => !assignedIds.has(id)), true)
+          }
+          inputProps={{ "aria-label": `Turn ${allOn ? "off" : "on"} all shown permissions` }}
+        />
+      </Box>
+    </Tooltip>
+  );
 }
 
 export default function AdminRolesPage() {
@@ -70,6 +114,9 @@ export default function AdminRolesPage() {
   const [permSubjectFilter, setPermSubjectFilter] = useState("");
   const [permActionFilter, setPermActionFilter] = useState("");
   const [permAssignedOnly, setPermAssignedOnly] = useState(false);
+  const [bulkPending, setBulkPending] = useState<{ ids: string[]; assign: boolean } | null>(null);
+  const [bulkSaving, setBulkSaving] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
   const [rowHeight, setRowHeight] = useState(52);
 
   const lineClamp = Math.max(1, Math.floor((rowHeight - 28) / 22));
@@ -243,6 +290,43 @@ export default function AdminRolesPage() {
     [permRole, assignedIds, fetchRoles],
   );
 
+  const requestBulk = useCallback((ids: string[], assign: boolean) => {
+    setBulkError(null);
+    setBulkPending({ ids, assign });
+  }, []);
+
+  const applyBulk = async () => {
+    if (!permRole || !bulkPending) return;
+    const { ids, assign } = bulkPending;
+    setBulkSaving(true);
+    setBulkError(null);
+    try {
+      const res = await fetch(`/api/admin/roles/${permRole.id}/permissions`, {
+        method: assign ? "POST" : "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ permissionIds: ids }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => null);
+        throw new Error(err?.message ?? "Failed to update permissions");
+      }
+      setAssignedIds((prev) => {
+        const next = new Set(prev);
+        for (const id of ids) {
+          if (assign) next.add(id);
+          else next.delete(id);
+        }
+        return next;
+      });
+      setBulkPending(null);
+      fetchRoles();
+    } catch (e) {
+      setBulkError(e instanceof Error ? e.message : "Failed to update permissions");
+    } finally {
+      setBulkSaving(false);
+    }
+  };
+
   const subjects = useMemo(
     () => Array.from(new Set(allPermissions.map((p) => p.subject))).sort(),
     [allPermissions],
@@ -282,7 +366,10 @@ export default function AdminRolesPage() {
       {
         field: "assigned",
         headerName: "Assigned",
-        width: 100,
+        width: 150,
+        renderHeader: () => (
+          <BulkAssignHeader assignedIds={assignedIds} disabled={bulkSaving} onRequest={requestBulk} />
+        ),
         renderCell: (params) => (
           <Switch
             checked={assignedIds.has(params.row.id as string)}
@@ -293,9 +380,10 @@ export default function AdminRolesPage() {
         ),
         sortable: false,
         filterable: false,
+        disableColumnMenu: true,
       },
     ],
-    [assignedIds, handlePermToggle],
+    [assignedIds, handlePermToggle, bulkSaving, requestBulk],
   );
 
   const columns: GridColDef[] = [
@@ -573,6 +661,41 @@ export default function AdminRolesPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setPermRole(null)}>Close</Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Bulk assign confirmation */}
+      <Dialog
+        open={!!bulkPending}
+        onClose={() => !bulkSaving && setBulkPending(null)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle>Turn {bulkPending?.assign ? "on" : "off"} permissions</DialogTitle>
+        <DialogContent>
+          {bulkError && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {bulkError}
+            </Alert>
+          )}
+          <Typography>
+            Turn {bulkPending?.assign ? "on" : "off"} <strong>{bulkPending?.ids.length}</strong>{" "}
+            permission{bulkPending?.ids.length === 1 ? "" : "s"} for role <strong>{permRole?.name}</strong>?
+            This covers every permission matching the current filters, on all pages.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setBulkPending(null)} disabled={bulkSaving}>
+            Cancel
+          </Button>
+          <Button
+            onClick={applyBulk}
+            variant="contained"
+            color={bulkPending?.assign ? "primary" : "error"}
+            disabled={bulkSaving}
+          >
+            {bulkSaving ? "Saving..." : `Turn ${bulkPending?.assign ? "on" : "off"}`}
+          </Button>
         </DialogActions>
       </Dialog>
     </ReportShell>
